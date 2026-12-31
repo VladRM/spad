@@ -1,0 +1,56 @@
+/**
+ * The 'beam' (the name of the rules): a half-lowered portcullis across the whole street: get under it, quick. A tall grid of thick dark iron through which the street is seen, far higher than he can jump, big worn spikes hanging down at its lower edge;
+ * it runs between two stone pillars outside the kerbs, with a lintel on top. The points hang at 1.22; below them there is nothing at all. It rattles down in short jolts as he comes and stands still at its true height well before the touch.
+ * `thrown`: pillars and lintel stand there from the start, the gate drops from the lintel. He runs into it: it jolts up. No wood, no face, no light (docs/DRUM-NOU.md).
+ */
+import { Quaternion } from 'three';
+import { clamp, hash, mix, smooth, type Tone } from '../things-ink.ts';
+import { V, type Frame, type MakeActor, type Thing } from './kit.ts';
+import { DARKSTONE, flying, GONE, IRON, knock, landing, memory, METAL, PAINT, PALESTONE, shape, Solid, STEEL, STONE } from './heavy.ts';
+
+/** Height of the points; half the width of the gate; its own height; the pillars. */
+const UNDER = 1.22, HALF = 3.2, TALL = 3.4, POST = 3.78, TOP = 5.05;
+const EDGE: Tone = [STEEL[0] * 1.9, STEEL[1] * 1.9, STEEL[2] * 1.9], BLADE: Tone = [1, 0.95, 0.84], SHADE: Tone = [0.5, 0.47, 0.46];
+/** The gate; its points are at y = 0. */
+function gate() {
+  const s = new Solid(), n = 8, foot = 0.68; for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1) * 2 - 1) * (HALF - 0.14); s.box(x, (foot + TALL) / 2, 0, 0.19, TALL - foot, 0.2, IRON, METAL, 0, 0, 0, EDGE, 0.035);
+    // a big spike, four faces, two of them bright
+    const w = 0.25, y = foot + 0.02, c = [V(x - w, y, 0), V(x, y, -0.2), V(x + w, y, 0), V(x, y, 0.17)], tip = V(x, 0, 0), mid = V(x, y - 0.1, 0); for (let k = 0; k < 4; k++) s.face([c[k], c[(k + 1) % 4], tip], mid, k === 0 ? BLADE : k === 1 ? SHADE : STEEL, PAINT); s.face(c, mid, IRON, METAL);
+  }
+  for (const [y, h] of [[foot + 0.1, 0.27], [1.55, 0.18], [2.35, 0.18], [3.15, 0.18]] as const) s.box(0, y, -0.04, 2 * HALF, h, 0.24, IRON, METAL, 0, 0, 0, EDGE, 0.035);
+  // short thick chains up into the lintel
+  for (const e of [-1, 1]) for (let i = 0; i < 3; i++) { const y = TALL + 0.1 + i * 0.27, flat = i % 2 === 0; for (const q of [-1, 1]) { s.box(e * 1.9 + (flat ? q * 0.12 : 0), y, flat ? 0 : q * 0.12, 0.1, 0.36, 0.1, STEEL, METAL); s.box(e * 1.9, y + q * 0.16, 0, flat ? 0.32 : 0.1, 0.1, flat ? 0.1 : 0.32, STEEL, METAL); } } return s;
+}
+/** Two pillars of big blocks and the lintel, all outside the road or high above it. */
+function frame() {
+  const s = new Solid(), n = 5, h = TOP / n; for (const e of [-1, 1]) {
+    for (let i = 0; i < n; i++) { const g = 0.05 * hash(i, e); s.box(e * (POST + g * 0.4), (i + 0.5) * h, 0.05, 0.92 + g, h - 0.02, 1.0 + g, (i + (e > 0 ? 1 : 0)) % 2 ? STONE : DARKSTONE, PAINT, 0, 0, 0, PALESTONE, 0.06); }
+    s.box(e * POST, 0.16, 0.05, 1.12, 0.32, 1.2, DARKSTONE, PAINT, 0, 0, 0, STONE, 0.06); s.box(e * (HALF + 0.06), TOP / 2, -0.48, 0.13, TOP, 0.12, IRON, METAL, 0, 0, 0, EDGE, 0.025);
+  }
+  for (const e of [-1, 1]) { s.box(e * 2.98, TOP + 0.42, 0.05, 2.9, 0.84, 1.25, STONE, PAINT, 0, 0, 0, PALESTONE, 0.08); } s.box(0, TOP + 0.46, 0.05, 3.1, 0.92, 1.32, DARKSTONE, PAINT, 0, 0, 0, PALESTONE, 0.08); return s;
+}
+const P = V(), A = V(), Z = V(0, 0, 1), Q = new Quaternion();
+/** How far above its place it still hangs, `left` seconds before the touch: five short drops, each with a bounce; 0 from 0.7 s on. */
+const STEPS = 5, DROP = 0.13;
+const lift = (left: number) => { const u = clamp((left - 0.7) / 0.42, 0, STEPS), n = Math.ceil(u), since = (n - u) * 0.42; return n <= 0 ? 0 : DROP * (n - 1 + (since < 0.08 ? 1 - (since / 0.08) ** 2 : 0.22 * Math.max(0, Math.sin((since - 0.08) / 0.12 * Math.PI)) * (since < 0.2 ? 1 : 0))); };
+
+const make: MakeActor = async (kit) => {
+  const grid = shape(kit, gate(), 4, true), stone = shape(kit, frame(), 4, true), minds = memory();
+  const draw = (o: Thing, f: Frame) => {
+    const m = minds.of(o, f), air = flying(o), s = o.since, over = o.state === 'passed' || o.state === 'hit'; if (over && s > GONE) return;
+    // thrown by the rules or not, the pillars stand where he will meet them
+    const rest = f.hero.z + Math.max(0, o.left) * f.speed; if (air > 0 && m.puff === 0) { m.puff = 1; m.z0 = rest; } const z = air > 0 ? mix(o.z, m.z0, smooth(air, 0, 0.3)) : o.z;
+    let up = over ? 0 : lift(o.left), tilt = 0; const shake = over ? 0 : smooth(o.left, 0.5, 0.9);
+    if (o.thrown) { const bump = landing(kit, o, m, f, 2.6, STONE, 0.7); up = air > 0 ? 3.1 * smooth(air) + 0.05 * Math.abs(Math.sin(f.t * 40)) : bump * 0.8; }
+    if (o.state === 'passed') up = 0.25 * smooth(s, 0, 0.12);
+    if (o.state === 'hit') { knock(kit, o, m, f, 1.3, STEEL); up = 1.1 * (1 - Math.exp(-s * 14)) + 0.12 * Math.sin(s * 34) * Math.exp(-s * 6); tilt = Math.sin(s * 30) * 0.02 * Math.exp(-s * 5); }
+    tilt += Math.sin(f.t * 31 + m.seed) * 0.0035 * shake; up += Math.abs(Math.sin(f.t * 23 + m.seed)) * 0.012 * shake;
+    P.set(0, 0, z); Q.identity(); stone.put(P, Q); P.set(0, UNDER + up, z); Q.setFromAxisAngle(Z, tilt); grid.put(P, Q);
+    // grit from the lintel with every jolt
+    const step = Math.ceil((o.left - 0.7) / 0.42); if (!over && !o.thrown && step >= 0 && step < STEPS && step !== m.hz) { m.hz = step; for (let e = -1; e <= 1; e += 2) kit.chips.burst(A.set(e * 2.9, TOP - 0.1, z - 0.4), 3, STONE, 0.8, 0.2, 0, 0.09, 0.8, 0, 0.3); }
+    for (let i = -2; i <= 2; i++) kit.shade(i * 1.25, z, 1.1, 0.4, 0, 0.4); for (let e = -1; e <= 1; e += 2) kit.shade(e * POST, z, 0.7, 0.8, 0, 0.8);
+  };
+  return { kinds: ['beam'], draw, after(f) { minds.sweep(f); }, reset() { minds.clear(); } };
+};
+export default make;

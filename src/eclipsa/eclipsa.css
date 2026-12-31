@@ -1,0 +1,49 @@
+/* The eclipse (docs/ECLIPSA.md). Plates and buttons: src/ui/kit.css; ribbon, bubble, cards: src/garzi/ui/garzi-ui.css; the bronze: src/pod/pod.css. Here is only what the eclipse has more, or elsewhere.
+   --u is 1% of a 16:9 screen. Moves only with transform, scale, translate and opacity. Light blue = the player's, red only hearts, ember and dark violet = danger. */
+:where([class^=ec-], [class^=ec-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=ec-] svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ec-pup, .ec-sign, .ec-sun { display: block; aspect-ratio: 1; }
+
+/* ───────────── top left: hearts, and the pups with him; top right: pause */
+.ec-hud .ec-hearts { left: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); } .ec-hud .ec-hearts > .j-heart { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3); }
+.ec-flock { position: absolute; left: calc(var(--u) * 1.5); top: calc(var(--u) * 4.8); display: flex; gap: calc(var(--u) * .25); filter: drop-shadow(0 calc(var(--u) * .15) calc(var(--u) * .25) #0009); }
+.ec-flock > span { position: relative; width: calc(var(--u) * 2.3); aspect-ratio: 1; } .ec-flock .ec-pup { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; } .ec-flock .ec-empty { inset: 8%; opacity: .7; }
+.ec-flock > .here > .ec-pup { opacity: 1; } .ec-flock > .here > .ec-empty { opacity: 0; }
+.ec-hud.gz-hud > .j-pausebtn.j-pausebtn { right: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); }
+
+/* ───────────── a move that is new, beside the hero */
+.ec-hint { position: absolute; left: 0; top: 0; width: max-content; display: grid; justify-items: center; gap: calc(var(--u) * .3); opacity: 0; visibility: hidden; pointer-events: none; }
+.ec-hint.on { opacity: var(--g-alpha, 1); visibility: visible; }
+.ec-signs { position: relative; width: calc(var(--u) * 8 * var(--g-size, 1)); aspect-ratio: 1; filter: drop-shadow(0 calc(var(--u) * .25) calc(var(--u) * .4) #0009); } .ec-signs > .ec-sign { position: absolute; inset: 0; display: none; } .ec-signs > .ec-sign.on { display: block; }
+.ec-hint > b { font-size: calc(var(--u) * 2.9 * var(--g-size, 1)); color: #dffcff; -webkit-text-stroke-width: .2em; white-space: nowrap; }
+.ec-hint > kbd, .ec-moves kbd { font: 800 1em/1 var(--font); color: #fff; white-space: pre; border: .1em solid #c98a35; border-radius: .4em; background: #0b1030e0; padding: .3em .55em .35em; } .ec-hint > kbd { font-size: calc(var(--u) * 1.15); }
+
+/* ───────────── where the shadows come from */
+.ec-edge { position: absolute; width: calc(var(--u) * 4); aspect-ratio: 1; opacity: 0; transition: opacity .2s; filter: drop-shadow(0 0 calc(var(--u) * .6) #ff8a2a90); pointer-events: none; } .ec-edge.on { opacity: .9; }
+.ec-edge.ec-left { left: calc(var(--u) * 1); top: 46%; } .ec-edge.ec-right { right: calc(var(--u) * 1); top: 46%; } .ec-edge.ec-above { left: calc(50% - var(--u) * 2); top: calc(var(--u) * 6.4); }
+
+/* ───────────── a heart lost: a soft dark breath round the edges */
+.ec-hud .gz-harm { background: radial-gradient(75% 75% at 50% 50%, #1a0b3600 50%, #14062ce6 100%); }
+
+/* ───────────── what is said: beside the dragon, or one line at the top */
+.ec-hud .gz-say { --mid: #4a2a78; } .ec-hud .gz-say > .k-said { font-size: calc(var(--u) * 1.8); max-width: calc(var(--u) * 21); }
+.ec-line { position: absolute; left: 50%; top: calc(var(--u) * 1.2); translate: -50% 0; width: max-content; max-width: calc(var(--u) * 40); display: flex; align-items: center; gap: calc(var(--u) * .8); padding: calc(var(--u) * .45) calc(var(--u) * 1.3) calc(var(--u) * .5) calc(var(--u) * .7); font-size: calc(var(--u) * 1.75); line-height: 1.16; font-weight: 700; color: #f2fdff; text-wrap: balance;
+  background: var(--glass); border: calc(var(--u) * .18) solid var(--bronze); border-radius: calc(var(--u) * 1.6); box-shadow: 0 0 0 calc(var(--u) * .14) var(--rim), 0 calc(var(--u) * .3) calc(var(--u) * .9) #0008; opacity: 0; scale: .94; transition: opacity .14s, scale .18s var(--spring); }
+.ec-line.on { opacity: 1; scale: 1; } .ec-line > span:last-child { flex: 1; text-align: center; } .ec-line > .ec-pup { flex: none; width: calc(var(--u) * 2.8); } .ec-line.his > .ec-pup { display: none; } .ec-line.his { padding-left: calc(var(--u) * 1.3); }
+
+/* ───────────── the ribbon of a part */
+.ec-hud.dr-hud .gz-title > .gz-heads > .ec-sun { width: calc(var(--u) * 4.6); } .ec-hud.dr-hud .gz-title b.dr-letter { font-size: calc(var(--u) * 2.4); } .ec-hud.dr-hud .gz-title > div > span { font-size: calc(var(--u) * 1.4); }
+
+/* ───────────── cards and the menu */
+.ec-moves { display: flex; justify-content: center; gap: .6em; list-style: none; } .ec-moves > li { display: grid; justify-items: center; align-content: start; gap: .3em; width: 8.4em; text-align: center; line-height: 1.12; }
+.ec-moves .ec-sign { width: 3.7em; } .ec-moves b { font-size: .98em; font-weight: 800; color: #d9fbff; } .ec-moves p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25em; font-size: .82em; } .ec-moves :is(span:not(.ec-sign), small) { font-size: .88em; font-weight: 600; color: var(--soft); }
+.ec-tale.k-scene { gap: .95em; } .ec-tale > .k-lead { max-width: 37em; }
+.ec-story { display: flex; align-items: center; justify-content: center; gap: .7em; } .ec-story > .ec-sun { width: 5.4em; filter: drop-shadow(0 0 .9em #ffb02c90); } .ec-story > .ec-pup { width: 4.6em; } .ec-story > .ec-dash { width: 5em; aspect-ratio: 90 / 40; }
+.ec-story > .ec-free circle:last-of-type { display: none; }
+.ec-won .gz-fact > .ec-sign { width: 3.9em; } .ec-won .gz-fact > .j-heart { width: 3.6em; height: 3.4em; } .ec-won .k-tile { width: 13em; } .ec-won .gz-fact b { font-size: 2.4em; white-space: nowrap; }
+/* the lost card: at the bottom, so that the middle and the top of the picture stay free */
+.ec-cover.ec-cover[data-at=eclipsa-lost] { align-items: end; background: linear-gradient(#0a0c2600 52%, #0a0c26b0 72%, #0a0c26e8); }
+.ec-lost.k-scene { gap: .6em; }
+.ec-note { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 1.1em; padding: 2em; text-align: center; font-size: clamp(12px, calc(var(--u) * 1.5), 36px); background: radial-gradient(90% 80% at 50% 48%, #1c124890, #0c0826d8); }
+.ec-note > .k-lead { max-width: 40em; margin: 0; } .ec-note > .k-row { align-items: center; } .ec-note > .k-row .k-lead { font-size: 1.05em; margin: 0; } .ec-note > .k-bar, .ec-note .k-bar { width: 22em; } .ec-note > .ec-moves { margin: .3em 0 .2em; padding: .9em 1em .8em; border-radius: 1em; background: #0b0f2ea8; border: .1em solid #c98a3580; }
+.ec-note .k-btn:not(.k-gold, .k-plain) { border-color: #c98a35; }

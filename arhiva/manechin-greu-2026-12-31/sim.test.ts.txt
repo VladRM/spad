@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { DummyBot, GOOD, KID, SLOW, type DummySkill } from './bot.ts';
+import { Dummy } from './sim.ts';
+import { CRACKS } from './tuning.ts';
+import type { DummyEvent, Intent } from './types.ts';
+
+const none = (t: number): Intent => ({ t, lean: 0, move: 0, duck: false, shield: false, raise: false, dash: null, jump: null, slash: null, sword: null, trouble: null });
+type E = DummyEvent & { at: number };
+function play(skill: DummySkill, seed: number, body = false, o: { part?: 0 | 1 | 2; only?: boolean } = {}, limit = 400) {
+  const d = new Dummy({ seed, body, ...o }), b = new DummyBot({ seed, skill, body }), all: E[] = []; let t = 1e6; d.start(t); const from = t;
+  while (d.view.state !== 'won' && t - from < limit * 1000) { t += 1000 / 60; for (const i of b.poll(t, d.view)) d.push(i); d.tick(t); for (const e of d.drain()) all.push({ ...e, at: t - from }); if (d.view.state === 'lost') { t += 1500; d.retry(t); } }
+  return { d, all, seconds: (t - from) / 1000 };
+}
+/** Runs with a hand: `f` says what the player does at this instant. */
+function by(f: (d: Dummy, t: number) => Partial<Intent>, o: ConstructorParameters<typeof Dummy>[0], seconds: number) {
+  const d = new Dummy(o), all: E[] = []; let t = 1e6; d.start(t); for (let n = 0; n < seconds * 60; n++) { t += 1000 / 60; d.push({ ...none(t), ...f(d, t) }); d.tick(t); for (const e of d.drain()) all.push({ ...e, at: t - 1e6 }); if (d.view.state !== 'play') break; } return { d, all };
+}
+
+describe('the dummy that ran wild', () => {
+  it('a good player reaches the end, alone or with a body, and every arm is gone', () => {
+    for (const body of [false, true]) for (let s = 1; s <= 6; s++) { const r = play(GOOD, s, body); expect(r.d.view.state).toBe('won'); expect(r.d.view.arms.every((a) => a.act === 'gone')).toBe(true); expect(r.d.view.stats.retries).toBe(0); }
+  });
+  it('children and slow players get to the end, too', () => { for (const k of [KID, SLOW]) for (const body of [false, true]) for (let s = 1; s <= 8; s++) expect(play(k, s, body).d.view.state).toBe('won'); });
+  it('leaves a body at least 1.5 s between two moves, and shows each at least 1.4 s before', () => {
+    for (let s = 1; s <= 6; s++) { const { all } = play(GOOD, s, true); let last = -1e9; for (const e of all) { if (e.type === 'pass') { expect(e.at - last).toBeGreaterThan(1490); last = e.at; } if (e.type === 'warn') expect(e.seconds).toBeGreaterThanOrEqual(1.4); } }
+  });
+  it('shows every arm at least 1 s before on the keys', () => { const { all } = play(GOOD, 3); for (const e of all) if (e.type === 'warn') expect(e.seconds).toBeGreaterThanOrEqual(1); });
+  it('who does nothing is hurt, loses, and may go on where he fell', () => {
+    const { d, all } = by(() => ({}), { seed: 1 }, 60); expect(d.view.state).toBe('lost'); expect(all.filter((e) => e.type === 'hurt')).toHaveLength(5); d.retry(1e6 + 70000); expect(d.view.state).toBe('play'); expect(d.view.hero.hearts).toBe(5);
+  });
+  it('the wrong move does not help: only a jump clears the arm on the floor', () => { const { all } = by((d) => ({ duck: d.view.arms.some((a) => a.act === 'warn' || a.act === 'sweep') }), { seed: 1 }, 6); expect(all.find((e) => e.type === 'hurt' || e.type === 'evade')?.type).toBe('hurt'); });
+  it('who never strikes gets on all the same: the piece comes off by itself', () => {
+    let hop = -1e9; const { all } = by((d, t) => { const a = d.view.arms.find((x) => x.act === 'warn' || x.act === 'sweep'); if (a?.ask === 'low' && a.left < 0.35 && a.left > 0 && t - hop > 800) { hop = t; return { jump: { ago: 0 } }; } return { duck: a?.ask === 'high' && a.left < 0.5 }; }, { seed: 2, part: 0, only: true }, 70);
+    expect(all.some((e) => e.type === 'won')).toBe(true); expect(all.filter((e) => e.type === 'tear').every((e) => e.type === 'tear' && e.by === 'self')).toBe(true);
+  });
+  it('the last part ends without a blow, and sooner with them', () => {
+    const { all, d } = play({ ...GOOD, forget: 0, wrong: 0, miss: 0 }, 2, false, { part: 2 }); expect(all.filter((e) => e.type === 'crack')).toHaveLength(CRACKS); expect(d.view.scene).toBe('friend');
+  });
+  it('a pause takes back what was on its way', () => {
+    const d = new Dummy({ seed: 1 }); let t = 1e6; d.start(t); while (!d.view.arms.some((a) => a.act === 'warn')) d.tick(t += 16); d.pause(t, 'user'); d.tick(t += 5000); expect(d.view.state).toBe('paused'); d.resume(t); d.drain(); for (let n = 0; n < 60; n++) d.tick(t += 16); expect(d.drain().some((e) => e.type === 'hurt')).toBe(false);
+  });
+  it('blows of every direction count', () => {
+    for (const degrees of [0, 90, 180, -90, -45]) { let hop = -1e9; const { all } = by((d, t) => { const a = d.view.arms.find((x) => x.act === 'warn' || x.act === 'sweep'); if (d.view.chance) return { slash: { degrees, power: 0.5, ago: 0 } }; if (a && a.left < 0.35 && a.left > 0 && t - hop > 800) { hop = t; return { jump: { ago: 0 } }; } return {}; }, { seed: 1 }, 7); expect(all.some((e) => e.type === 'tear')).toBe(true); }
+  });
+});

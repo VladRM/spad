@@ -1,0 +1,42 @@
+/* The duel (docs/DUEL.md). Plates, words and buttons are in src/ui/kit.css, hearts, pause button and stop plate in src/joc/ui/joc.css, the cards' look in src/garzi/ui/garzi-ui.css.
+   --u is 1% of a 16:9 screen. */
+:where([class^=du-], [class^=du-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=du-] svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.du-hud { overflow: hidden; } .du-hud > .j-pausebtn.j-pausebtn { width: max(min(44px, 5.5vw), calc(var(--u) * 3.6)); font-size: calc(var(--u) * 1.4) !important; opacity: .7; }
+.du-hud .j-heart { width: calc(var(--u) * 2.8); height: calc(var(--u) * 2.6); }
+.du-hud > .j-hearts, .du-hud > .du-mark, .du-hud > .j-pausebtn { transition: opacity .5s; }
+.du-hud.quiet > .j-hearts, .du-hud.quiet > .du-mark, .du-hud.quiet > .j-pausebtn.j-pausebtn { opacity: .1; }
+
+/* the plates: three places of small plates, gold until broken */
+.du-mark { position: absolute; top: calc(var(--u) * 1.1); left: 50%; translate: -50% 0; display: flex; gap: calc(var(--u) * 1.1); padding: calc(var(--u) * .4) calc(var(--u) * .7); border-radius: calc(var(--u) * 2); background: #0b103066; filter: drop-shadow(0 calc(var(--u) * .12) calc(var(--u) * .25) #000b); }
+.du-mark > span { display: flex; gap: calc(var(--u) * .28); }
+.du-mark i { width: calc(var(--u) * 1.05); height: calc(var(--u) * 1.3); background: linear-gradient(160deg, #fff3b0, #ffc02c 55%, #b9740f); clip-path: polygon(50% 0, 100% 20%, 90% 75%, 50% 100%, 10% 75%, 0 20%); opacity: .85; transition: opacity .2s; }
+.du-mark i.now { opacity: 1; background: linear-gradient(160deg, #fff, #ffe58a 55%, #ffc02c); scale: 1.3; }
+.du-mark i.broken { opacity: .8; background: #9aa0cc; clip-path: polygon(50% 0, 100% 20%, 90% 75%, 50% 100%, 56% 66%, 40% 52%, 62% 36%, 46% 16%, 40% 30%, 52% 40%, 30% 54%, 46% 70%, 40% 90%, 10% 75%, 0 20%); }
+
+/* one word, beside the hero; the box is a point, the word sits around it */
+.du-hint { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-content: center; justify-items: center; opacity: 0; visibility: hidden; }
+.du-hint.on { opacity: var(--g-alpha, 1); visibility: visible; }
+.du-hint > b { font-size: calc(var(--u) * 4.4 * var(--g-size, 1)); line-height: 1; color: var(--gold); -webkit-text-stroke-width: .15em; text-shadow: 0 .06em 0 var(--ink); }
+.du-hint:is([data-move=strike], [data-move=counter], [data-move=throw], [data-move=raise]) > b { color: var(--light); }
+
+/* the name, only when a place begins; subtitles under it */
+.du-title { position: absolute; left: calc(var(--u) * 2); bottom: calc(var(--u) * 6.4); display: grid; justify-items: start; opacity: 0; transition: opacity .4s; } .du-title.on { opacity: 1; }
+.du-title small { font: 700 calc(var(--u) * 1.35)/1.2 var(--font); color: var(--light); text-shadow: 0 .08em .2em #000c; } .du-title b { font-size: calc(var(--u) * 2.4); color: var(--gold); }
+.du-say { position: absolute; left: calc(var(--u) * 2); bottom: calc(var(--u) * 1.4); width: max-content; max-width: calc(var(--u) * 34); opacity: 0; transition: opacity .15s; } .du-say.on { opacity: 1; }
+.du-say > .k-said { font-size: calc(var(--u) * 1.6); color: #fff; background: #0b1030b8; border: 0; padding: .25em .7em .35em; box-shadow: none; }
+.du-say[data-who=enemy] > .k-said { color: #ffe08a; }
+
+.du-harm { position: absolute; inset: 0; opacity: 0; background: radial-gradient(75% 75% at 50% 50%, #e2323a00 55%, #e2323a8c 100%); }
+
+/* ───────────── cards */
+.k-scene.du-story { gap: .35em; } .k-scene.du-story .k-h1 { font-size: 2.3em; line-height: 1.05; } .du-story .k-lead, .du-story .k-over { margin: 0; } .du-thing { display: block; width: 3.4em; aspect-ratio: 1; flex: none; }
+.du-rule { font: italic 900 1.45em/1.15 var(--font); color: var(--gold); margin-top: .15em; }
+.du-story .du-gold { display: flex; align-items: center; justify-content: center; gap: 1.6em; padding: .4em 1.4em; }
+.du-one { display: grid; justify-items: center; align-content: center; gap: .15em; min-width: 7em; } .du-one .du-thing { width: 4em; filter: drop-shadow(0 0 .5em #ffc02cb0); } .du-strike .gz-move { width: 4.6em; }
+.du-story .k-tiles { gap: .7em; } .du-story .k-tiles .k-tile { width: 12.4em; padding: .35em .4em .5em; gap: .1em; }
+.du-pair { display: flex; align-items: center; justify-content: center; gap: .2em; } .du-pair .gz-move { width: 5.4em; }
+.gz-lost .du-heads > * { width: 6em; height: 5.6em; } .gz-lost .du-heads { gap: 1em; align-items: center; }
+.gz-lost .gz-hearts .du-thing { width: 2em; }
+.gz-fact .du-thing { width: 4.2em; }
+@media (prefers-reduced-motion: no-preference) { .du-hud .j-heart.last { animation: gz-beat .55s ease-in-out infinite alternate; } }

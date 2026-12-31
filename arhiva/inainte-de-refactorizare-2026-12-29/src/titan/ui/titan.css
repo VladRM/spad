@@ -1,0 +1,65 @@
+/* "Spinarea": only what the way on the giant has more than the kit (src/ui/kit.css) and the act level (src/act/ui/act.css, whose hint, bubbles, words and shield arc are used here).
+   --u is 1% of a 16:9 screen. Everything over the game moves only with transform, scale, translate, rotate and opacity. */
+:where([class^=t-], [class^=t-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=t-] svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ───────────── top: the way, the masts as they stand */
+.t-giant { position: absolute; right: calc(var(--u) * 7.2); top: calc(var(--u) * .7); width: calc(var(--u) * 16.5); aspect-ratio: 156 / 74; filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .35) #000a); }
+.t-p { fill: #4858b8; transition: fill .4s; } .t-p.done { fill: var(--light-mid); } .t-p.now { fill: #e4fdff; }
+.t-mast { position: absolute; left: calc(50% + var(--u) * var(--x)); top: calc(var(--u) * .9); translate: -50% 0; width: calc(var(--u) * 14); display: flex; align-items: center; opacity: 0; transition: opacity .4s; } .t-mast.on { opacity: 1; }
+.t-tower { flex: none; position: relative; z-index: 1; width: calc(var(--u) * 3.3); aspect-ratio: 44 / 60; margin-right: calc(var(--u) * -.9); filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .3) #0008); transition: scale .2s; } .t-steel { stroke: var(--gold); }
+.t-mast .k-trough { flex: 1; height: calc(var(--u) * 2.3); padding: calc(var(--u) * .35) calc(var(--u) * .45) calc(var(--u) * .35) calc(var(--u) * 1); transition: border-color .15s; }
+.t-mast span { position: relative; display: block; height: 100%; } .t-mast .k-trough span { overflow: hidden; border-radius: calc(var(--u) * .3); corner-shape: bevel; background: #ffffff1f; }
+.t-mast i { position: absolute; inset: 0; transform-origin: 0; background: linear-gradient(var(--gold-hi), var(--gold) 45%, var(--gold-lo)); }
+.t-loads { opacity: 0; } .t-mast.loads .t-loads { opacity: 1; } .t-mast.loads .t-tower { scale: 1.25; }
+.t-mast.dizzy .t-steel { stroke: var(--light); } .t-mast.dizzy .k-trough { border-color: var(--light); }
+.t-mast.dead .t-steel { stroke: #97a0c0; } .t-mast.dead .t-rings { opacity: 0; } .t-mast.dead.on { opacity: .75; }
+/* here a blow would send the lightning */
+.t-mast .t-aim { position: absolute; left: 56%; top: 88%; width: calc(var(--u) * 2.8); height: calc(var(--u) * 1.5); opacity: 0; } .t-mast.aimed .t-aim { opacity: 1; } .t-mast.aimed .k-trough { border-color: var(--light); }
+
+/* ───────────── yours: the storm and the sword under it; above the floor, where crates come from */
+.t-storm { position: absolute; left: calc(var(--u) * 1.8); bottom: calc(var(--u) * 10.5); width: calc(var(--u) * 12.5); transition: opacity .4s; } .t-storm-art { display: block; aspect-ratio: 140 / 226; filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .4) #000a); }
+.t-rain { fill: var(--light-lo); transition: transform .12s linear, fill .2s; } .t-storm.ready .t-rain { fill: var(--light); } .t-storm.ready .t-cloud { stroke: #fff; }
+.t-blade { fill: #173a75; } .t-storm.full .t-blade { fill: var(--light-lo); }
+.t-sword { transform-box: fill-box; transform-origin: 50% 90%; transition: translate .16s; } .t-storm.up .t-sword { translate: 0 -14px; }
+.t-slot { transform-box: fill-box; transform-origin: 50% 50%; fill: #8fb4ff4d; } .t-slot:is(.lit, .comes) { fill: #fff; stroke: var(--light); stroke-width: 3; paint-order: stroke; }
+.t-flash { opacity: 0; }
+.t-storm > b { position: absolute; left: calc(100% + var(--u) * .4); bottom: calc(var(--u) * 5); font-size: calc(var(--u) * 2.9); color: var(--light); opacity: 0; } .t-storm > b.on { opacity: 1; }
+
+/* ───────────── the edge that goes down */
+.t-lean { position: absolute; bottom: calc(var(--u) * 1.6); width: calc(var(--u) * 8.5); aspect-ratio: 110 / 66; opacity: 0; rotate: 20deg; transition: opacity .15s; } .t-lean.on { opacity: .9; } .t-lean.steep { width: calc(var(--u) * 10.5); }
+.t-lean[data-side=R] { right: calc(var(--u) * 1.8); } .t-lean[data-side=L] { left: calc(var(--u) * 1.8); transform: scaleX(-1); rotate: -20deg; }
+.t-lean.steep .t-go { stroke: #ffe08a; }
+/* the child of the demo and "I can't see the sword" stand there */
+body:has(:is(.a-inset:not([hidden]), .j-blind.on)) .t-lean[data-side=R] { right: calc(var(--u) * 20); }
+
+/* ───────────── words: beside the hero or above the masts, never in the middle */
+.t-hud .a-hint { width: calc(var(--u) * 13.5); } .t-hud .a-hint[data-side=right] { left: calc(50% + var(--u) * 18.5); } .t-hud .a-hint[data-side=left] { left: calc(50% - var(--u) * 34); }
+.t-hud .a-hint:is([data-move=raise], [data-move=throw], [data-move=cut]) b { color: var(--light); font-size: calc(var(--u) * 2.9); }
+.t-hud .a-say { max-width: calc(var(--u) * 23); font-size: calc(var(--u) * 2.1); } .t-hud .a-enemy { top: calc(var(--u) * 9.8); }
+.t-hud .a-combo { right: calc(var(--u) * 3.4); top: calc(var(--u) * 24); }
+.t-hud .a-big { top: calc(var(--u) * 10.4); color: var(--light); } .t-hud .a-big[data-kind=gold] { color: var(--gold); } .t-hud .a-big[data-kind=light] { color: #fff; }
+.t-hud .t-near { top: auto; bottom: calc(var(--u) * 17); translate: -50% 0; font-size: calc(var(--u) * 3.5) !important; }
+.t-hud .a-phase { top: calc(var(--u) * 7.4); font-size: calc(var(--u) * 3.6); }
+/* the great mast stands in the middle and reaches up to the top, the first one a little to the right: here the words stand to the left of it, on two lines */
+.t-aside :is(.a-big:not(.t-near), .a-phase) { left: calc(50% - var(--u) * 14.5); width: calc(var(--u) * 19); white-space: normal; text-align: center; text-wrap: balance; line-height: .98; }
+.t-aside .a-big:not(.t-near) { top: calc(var(--u) * 12); } .t-aside .a-phase small { display: block; margin: 0; }
+.t-calm :is(.t-storm, .a-shield, .a-combo) { opacity: 0; }
+
+/* ───────────── cards */
+.t-cover .t-story { gap: .85em; } .t-story > .k-h1 { font-size: 3em; } .t-story > .k-lead { max-width: 60em; }
+.t-new .k-tile { width: 17.5em; padding: .3em .5em .7em; gap: .2em; } .t-new .a-picto { width: 9.8em; } .t-new p > * { display: block; } .t-new b { font: italic 900 1.7em/1.1 var(--font); color: var(--gold); } .t-new p span { font-size: 1.16em; line-height: 1.2; }
+.t-new .a-keys { min-height: 0; font-size: .95em; color: #fff; margin-top: .15em; }
+.t-known { display: flex; align-items: center; justify-content: center; gap: 1.1em; font-weight: 700; color: var(--soft); } .t-known ul { display: flex; gap: 1.2em; list-style: none; } .t-known li { display: flex; align-items: center; gap: .3em; text-align: left; color: #fff; } .t-known .a-picto { width: 3.7em; } .t-known .a-keys { justify-content: flex-start; min-height: 0; margin-top: .25em; }
+.t-won .j-main { font-size: 1.6em !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .t-storm.begs .t-sword { animation: t-beg .45s ease-in-out infinite alternate; } @keyframes t-beg { from { translate: 0 3px; } to { translate: 0 -12px; } }
+  .t-storm.begs .t-flash { animation: t-spark 1.3s linear infinite; } @keyframes t-spark { 0%, 62% { opacity: 0; } 66% { opacity: 1; } 72% { opacity: .2; } 78% { opacity: 1; } 90%, 100% { opacity: 0; } }
+  .t-storm.waits .t-sword { animation: t-shiver .09s linear infinite alternate; } @keyframes t-shiver { from { rotate: -1.4deg; } to { rotate: 1.4deg; } }
+  .t-storm > b.on { animation: t-throb .5s ease-in-out infinite alternate; } @keyframes t-throb { to { scale: 1.1; } }
+  .t-mast.loads .t-loads { animation: t-load .22s ease-in-out infinite alternate; } @keyframes t-load { from { opacity: .35; } to { opacity: 1; } }
+  .t-mast.dizzy .t-tower { animation: t-shiver .12s linear infinite alternate; }
+  .t-aim { animation: t-up .4s ease-in-out infinite alternate; } @keyframes t-up { to { translate: 0 18%; } }
+  .t-lean.on .t-go { animation: t-go .75s linear infinite; } .t-go:nth-of-type(5) { animation-delay: .12s !important; } .t-go:nth-of-type(6) { animation-delay: .24s !important; } @keyframes t-go { 0%, 100% { opacity: .5; } 35% { opacity: 1; } }
+}

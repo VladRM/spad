@@ -1,0 +1,5 @@
+/* The fight with the beetle (docs/CARABUS.md). Everything else: src/manechin/manechin.css. */
+.cb-cover .mn-moves > li, .cb-note .mn-moves > li { width: 8.6em; }
+/* he and his new friend stand beside the card */
+.mn-cover.cb-cover[data-at=carabus-won] { justify-content: end; justify-items: end; background: linear-gradient(90deg, #0000 34%, #0a0c26d0 66%); } .cb-cover[data-at=carabus-won] > main { margin: 0 2.5vw 0 auto; width: 50vw; max-width: 50vw; font-size: .8em; }
+.cb-cover .mn-prize { filter: drop-shadow(0 0 1.2em #ffb02c90); }

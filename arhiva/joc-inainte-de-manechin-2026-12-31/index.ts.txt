@@ -1,0 +1,34 @@
+/** The five levels, in the order of the story. */
+import type { EnemyId, Level, Text } from '../types.ts';
+import dummy from './dummy.ts';
+import crab from './crab.ts';
+import beetle from './beetle.ts';
+import scorpion from './scorpion.ts';
+import dragon from './dragon.ts';
+import { both } from '../../act/ui/text.ts';
+import { ALL as SUN } from '../../solar/ui/text.ts';
+
+export const LEVELS: Level[] = [dummy, crab, beetle, scorpion, dragon];
+export function levelById(id: EnemyId): Level {
+  const l = LEVELS.find(x => x.id === id);
+  if (!l) throw new Error(`no level ${id}`);
+  return l;
+}
+/** Every level is an action game made of parts (src/joc/parts.ts). `clasic` brings back their first versions with the lines, the ones written in dummy.ts … dragon.ts. */
+export const isAct = (_l: Level, clasic: boolean) => !clasic;
+const sun = (k: 'title' | 'intro' | 'outro') => ({ ro: SUN[k][0], en: SUN[k][1] });
+const say = (ro: string, en: string): Text => ({ ro, en });
+/** Levels 1 to 3: their own story card says the rest (src/atelier, src/cascada, src/dans: ui/text.ts). */
+const FIRST: Partial<Record<EnemyId, Partial<Level>>> = {
+  dummy: { place: say('Atelierul lui Șurubel', 'Bolty’s workshop'), teaches: say('Tai cristalul pe linia albă și construiești un robot.', 'Cut the crystal along the white line and build a robot.'),
+    intro: say('Taie piesele din cristal și construiți împreună un prieten. Cum tai, așa rămâne!', 'Cut the parts out of the crystal and build a friend together. The way you cut is the way he stays!') },
+  crab: { place: say('Orașul Cascadelor', 'The City of Waterfalls'), teaches: say('Îngheți apa cu sabia și urci pe liniile pe care le desenezi.', 'Freeze the water with your sword and climb the lines you draw.'),
+    intro: say('Crabul ține în loc roata cea mare. Desenează-ți drumul până în vârful cascadei!', 'The crab holds the great wheel still. Draw your way to the top of the waterfall!'),
+    outro: say('Roata se învârte și orașul s-a luminat. Crabul ți-a dat un clește: scutul tău cel nou.', 'The wheel is turning and the city is bright again. The crab gave you a claw: your new shield.') },
+  beetle: { title: say('Duelul de dans', 'The dance duel'), place: say('Podul spre dealul cu mori', 'The bridge to the windmill hill'), teaches: say('Repeți pașii Cărăbușului pe ritm, apoi conduci tu dansul.', 'Repeat the Beetle’s steps on the beat, then lead the dance yourself.'),
+    intro: say('Cărăbușul nu lasă pe nimeni să treacă podul. Împinge-l înapoi dansând!', 'The Beetle lets nobody cross the bridge. Dance him back across it!') },
+};
+/** What the map and the cards say about an action level instead of the words of its first version. */
+const acted = (l: Level): Partial<Level> => FIRST[l.id] ?? (l.id === 'dragon' ? { title: sun('title'), intro: sun('intro'), outro: sun('outro') } : { title: both('title'), intro: both('intro'), outro: both('outro') });
+/** The levels as the map shows them. */
+export const levelsFor = (clasic: boolean): Level[] => LEVELS.map((l) => (isAct(l, clasic) ? { ...l, ...acted(l) } : l));

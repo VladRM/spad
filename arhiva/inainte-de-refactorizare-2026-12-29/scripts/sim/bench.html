@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<base href="/">
+<title>bench</title>
+<style>body{margin:0;background:#111}canvas{display:block}</style>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>window.__simParams = JSON.parse(new URLSearchParams(location.search).get('sim') || '{}');</script>
+<script src="/scripts/sim/sim.js"></script>
+<script type="module">
+import { TrackSource } from '/src/track/source.ts';
+const q = new URLSearchParams(location.search), sim = window.__sim, absNow = () => performance.timeOrigin + performance.now();
+const g = document.getElementById('c').getContext('2d');
+const b = window.__bench = { msgs: [], faults: [], lost: null, last: null, draw: q.has('draw'), source: new TrackSource() };
+const src = b.source, waiters = new Set();
+src.onFault = (m) => b.faults.push(m);
+src.onLost = (c) => { b.lost = c; };
+src.onTrack = (m) => {
+  const received = absNow(), { frame, lm, ...rest } = m;
+  const pt = (i) => lm && [(1 - lm[i * 4]) * m.aspect, 1 - lm[i * 4 + 1], lm[i * 4 + 3]];
+  const row = { ...rest, cal: m.cal && { ...m.cal }, received, hasFrame: !!frame, format: src.info?.format, pose: lm && { ls: pt(11), rs: pt(12), le: pt(13), re: pt(14), lw: pt(15), rw: pt(16) } };
+  b.msgs.push(row); b.last = row;
+  if (frame && b.draw) paint(m);
+  frame?.close();
+  for (const w of waiters) w(row);
+};
+/** Mirrored picture with what was found, for a human look. */
+function paint(m) {
+  const H = 720, W = 1280;
+  g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(m.frame, 0, 0, W, H); g.restore();
+  const dot = (x, y, c, r = 6) => { g.fillStyle = c; g.beginPath(); g.arc(x * H, (1 - y) * H, r, 0, 7); g.fill(); };
+  if (m.lm) for (let i = 0; i < 33; i++) if (m.lm[i * 4 + 3] > 0.5) dot((1 - m.lm[i * 4]) * m.aspect, 1 - m.lm[i * 4 + 1], i > 10 && i < 17 ? '#0ff' : '#08f', 5);
+  if (m.saber.source !== 'none') {
+    g.strokeStyle = '#ff0'; g.lineWidth = 3; g.beginPath(); g.moveTo(m.saber.hilt.x * H, (1 - m.saber.hilt.y) * H); g.lineTo(m.saber.tip.x * H, (1 - m.saber.tip.y) * H); g.stroke();
+  }
+  g.fillStyle = '#000'; g.fillRect(0, 690, 560, 30); g.fillStyle = '#fff'; g.font = '16px monospace';
+  g.fillText(`${m.saber.source} conf ${m.saber.confidence.toFixed(2)} angle ${m.saber.angle.toFixed(0)} flat ${m.saber.flat.toFixed(2)} ${m.cal?.hint ?? ''}`, 8, 711);
+}
+b.until = (test, ms) => new Promise((res) => {
+  const end = (v) => { waiters.delete(w); clearTimeout(t); res(v); }, w = (m) => { if (test(m)) end(true); }, t = setTimeout(() => end(false), ms);
+  waiters.add(w);
+});
+b.start = () => src.start({ probe: true, delegate: q.get('delegate') ?? undefined, noProcessor: q.has('rvfc') });
+b.calibrate = async (outline) => {
+  const t0 = absNow();
+  sim.hide();
+  src.calibrate('background');
+  const bg = await b.until((m) => m.cal?.phase === 'background' && m.cal.progress >= 1, 8000), t1 = absNow();
+  sim.show(); sim.pose(outline, 400);
+  src.calibrate('outline', outline);
+  const ok = await b.until((m) => m.cal?.result, 10000), cal = b.last.cal;
+  src.calibrate(null);
+  if (cal?.result) src.setMode('saber', cal.result.profile);
+  return { bg, ok, bgMs: t1 - t0, outlineMs: absNow() - t1, hint: cal?.hint, progress: cal?.progress, result: cal?.result ?? null };
+};
+b.ready = true;
+</script>

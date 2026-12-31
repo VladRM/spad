@@ -1,0 +1,6 @@
+/* The full screen button (full.ts). It sits in the corner; a visible pause button keeps the corner and pushes it to the left, sound and language make room. */
+.k-fullbox { position: fixed; z-index: 30; inset: 0; pointer-events: none; background: none; --side: max(44px, calc(var(--u) * 4.2)); }
+.k-fullbox > .k-full { position: absolute; top: calc(var(--u) * 1.5); right: calc(var(--u) * 1.8); width: var(--side); min-height: 0; aspect-ratio: 1; padding: 0; pointer-events: auto; }
+.k-full > .k-icon { width: 58%; margin: 0; }
+body:has(.j-hud:not([hidden]) > .j-pausebtn:not([hidden])):not(:has(.j-cover:not([hidden]))) .k-full { right: calc(var(--u) * 2.8 + var(--side)); }
+body:has(.k-full) .j-langs { right: calc(var(--u) * 2.8 + max(44px, calc(var(--u) * 4.2))); }

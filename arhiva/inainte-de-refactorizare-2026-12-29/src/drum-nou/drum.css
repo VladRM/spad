@@ -1,0 +1,82 @@
+/* The finish of the road's interface, over garzi-ui.css and drum-ui.css: bronze, dark glass, cool light — the materials of the street and of the sword.
+   --u is 1% of a 16:9 screen. Moves only with transform, scale, translate, rotate and opacity. */
+:is(.dr-hud, .dr-cover, .j-inset) { --bronze: #c98a35; --bronze-hi: #ffdc9a; --bronze-lo: #6e421c; --rim: #1c1526; --glass: linear-gradient(170deg, #26305ff2, #121845f2 45%, #0b0f2ef2); }
+
+/* ───────────── lettering: a gold face (a thing to do, a name) or a light face (yours: hit, praise), over a thick dark rim */
+.dr-letter.dr-letter:not(.gz-praise) { position: relative; }
+.dr-letter.dr-letter { padding: 0 .14em; color: var(--rim); -webkit-text-stroke: .24em var(--rim); paint-order: stroke fill; text-shadow: none !important; filter: drop-shadow(0 .08em 0 #0a0718) drop-shadow(0 .1em .16em #000a); }
+.dr-letter.dr-letter::after { content: attr(data-t); text-shadow: none; position: absolute; inset: 0; padding: inherit; -webkit-text-stroke: 0; color: transparent; -webkit-background-clip: text; background-clip: text; background-image: var(--face, linear-gradient(#fffbe4 22%, #ffd860 46%, #ffbe2e 68%, #e8891a 86%)); }
+.gz-hint:is([data-move=strike], [data-move=down], [data-move=special]) > .dr-letter, .gz-praise.dr-letter { --face: linear-gradient(#fff 24%, #c8fbff 46%, #7eeaff 68%, #35bde8 88%); }
+
+/* ───────────── the sword that fills with light: 23 wide; numbers as in hud.ts */
+.dr-hud .dr-sword { left: calc(50% - var(--u) * 11.5); top: calc(var(--u) * .9); width: calc(var(--u) * 23); height: calc(var(--u) * 4.4); }
+.dr-hud .dr-sword > .dr-hilt { filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .3) #000a); }
+.dr-hud .dr-blade { left: calc(var(--u) * 4.6); top: calc(var(--u) * 1.6); width: calc(var(--u) * 17.6); height: calc(var(--u) * 1.2); clip-path: polygon(0 0, 94% 0, 100% 50%, 94% 100%, 0 100%); background: none; }
+.dr-hud .dr-fill { background: linear-gradient(#e9feff 0, #9df4ff 30%, #4fd6f4 62%, #1f8fd0); }
+.dr-hud .dr-fill > u { width: calc(var(--u) * 1.8); }
+.dr-hud .dr-blade::after { left: 0; right: 7%; top: 16%; height: 14%; background: #ffffff70; }
+.dr-hud .dr-shine { width: 22%; }
+.dr-hud .dr-glow { left: calc(var(--u) * 3); right: calc(var(--u) * -1.5); top: calc(var(--u) * -.6); bottom: calc(var(--u) * -.6); }
+.dr-glint { position: absolute; left: calc(var(--u) * 21.2); top: calc(var(--u) * .7); width: calc(var(--u) * 3); aspect-ratio: 1; opacity: 0; scale: .2; background: radial-gradient(closest-side, #fff 14%, #8ff4ff80 34%, #8ff4ff00), linear-gradient(#fff, #fff) center / 100% 7% no-repeat, linear-gradient(#fff, #fff) center / 7% 100% no-repeat; }
+.full > .dr-glint { opacity: 1; scale: 1; transition: opacity .12s, scale .3s var(--spring); }
+.dr-hud .dr-sword > b { top: calc(var(--u) * 4.6); font-size: calc(var(--u) * 2.2); }
+
+/* ───────────── the big word and its medallion, at the very edge, never over the road */
+.dr-hud.dr-hud > .gz-hint { left: calc(var(--u) * 1.1); top: calc(50% - var(--u) * 17); width: calc(var(--u) * 19 * var(--g-size, 1)); background: none; scale: 1; }
+.dr-hud.dr-hud.flip > .gz-hint { left: auto; right: calc(var(--u) * 1.1); }
+.dr-hud.dr-hud > .gz-hint > .gz-move { width: calc(var(--u) * 12.5 * var(--g-size, 1)); margin: 0; }
+.dr-art { display: none; width: calc(var(--u) * 12 * var(--g-size, 1)); aspect-ratio: 1; filter: drop-shadow(0 calc(var(--u) * .35) calc(var(--u) * .5) #000b); }
+.gz-hint.road > .dr-art { display: block; } .gz-hint.road > .gz-move { display: none; }
+.dr-art > .dr-medal { display: none; width: 100%; height: 100%; } .dr-art > .dr-medal.on { display: block; } .dr-art.mirror { transform: scaleX(-1); }
+.dr-medal > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dr-hud.dr-hud.dr-hud > .gz-hint > b.dr-letter { font-size: calc(var(--u) * 4.7 * var(--g-size, 1)); line-height: 1.15; white-space: nowrap; margin-top: calc(var(--u) * -.4 * var(--g-size, 1)); }
+.dr-hud.dr-hud.dr-hud > .gz-hint.long > b.dr-letter { font-size: calc(var(--u) * 3.5 * var(--g-size, 1)); }
+.dr-hud.dr-hud.dr-hud > .gz-hint[data-move=special] > b.dr-letter { font-size: calc(var(--u) * 2.9 * var(--g-size, 1)); }
+
+/* ───────────── praise: small, at the edge, above where the thieves come */
+.dr-hud.dr-hud.dr-hud > div.gz-praise { right: calc(var(--u) * 1.4); left: auto; top: calc(var(--u) * 9); translate: 0 0; font-size: calc(var(--u) * 2.5); }
+.dr-hud.dr-hud.dr-hud.flip > div.gz-praise { right: auto; left: calc(var(--u) * 1.4); }
+.dr-hud.dr-hud.dr-hud > div.gz-praise:is([data-kind=free], [data-kind=won]) { font-size: calc(var(--u) * 3); }
+.dr-hud.dr-hud.dr-hud > div.gz-praise[data-kind=beaten] { font-size: calc(var(--u) * 2.3); }
+
+/* ───────────── the name of what begins: a short ribbon at the bottom left */
+.dr-hud .gz-title { left: 0; bottom: calc(var(--u) * 1.8); gap: calc(var(--u) * .9); padding: calc(var(--u) * .5) calc(var(--u) * 3.4) calc(var(--u) * .6) calc(var(--u) * 1.2); clip-path: none; background: none; isolation: isolate; }
+.dr-hud .gz-title::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #0b0f2ef5 30%, #16204fd8 70%, #16204f00); border-block: calc(var(--u) * .16) solid; border-image: linear-gradient(90deg, var(--bronze-hi), var(--bronze) 55%, #c98a3500) 1; }
+.dr-hud .gz-title > .gz-heads > .dr-pic, .dr-hud .gz-title.two > .gz-heads > .dr-pic { width: calc(var(--u) * 5.6); }
+.dr-hud .gz-title small { font-size: calc(var(--u) * 1.15); letter-spacing: .12em; text-transform: uppercase; color: var(--bronze-hi); }
+.dr-hud .gz-title b.dr-letter { font-size: calc(var(--u) * 2.9); line-height: 1.15; margin-left: -.14em; }
+.dr-hud .gz-title span:not(.gz-face) { font-size: calc(var(--u) * 1.55); color: #e8ecff; }
+.j-demoing .dr-hud .gz-title:not(.right) { bottom: calc(var(--u) * 6.2); }
+
+/* ───────────── speech: dark glass with a bronze rim; the speaker's colour along its foot */
+.dr-hud .gz-say > .k-said { max-width: calc(var(--u) * 19); font-size: calc(var(--u) * 2.1); color: #fff3dc; background: var(--glass); border: calc(var(--u) * .22) solid var(--bronze); border-radius: calc(var(--u) * .9); box-shadow: inset 0 calc(var(--u) * -.35) 0 var(--mid, var(--bronze-lo)), 0 0 0 calc(var(--u) * .18) var(--rim), 0 calc(var(--u) * .35) calc(var(--u) * 1) #0009; }
+.dr-hud .gz-say > .k-said::before { border-right-color: var(--bronze); } .dr-hud .gz-say.left > .k-said::before { border-right-color: #0000; border-left-color: var(--bronze); }
+
+/* ───────────── pause button, and the panel that shows the player */
+.dr-hud .j-pausebtn { border: calc(var(--u) * .2) solid var(--bronze); background: var(--glass); box-shadow: 0 0 0 calc(var(--u) * .16) var(--rim), inset 0 .1em 0 #ffffff24; }
+body:has(.dr-hud) .j-inset { width: calc(var(--u) * 12.5); right: calc(var(--u) * 1.1); bottom: calc(var(--u) * 1.1); border: calc(var(--u) * .22) solid var(--bronze); background: #121845; box-shadow: 0 0 0 calc(var(--u) * .18) var(--rim), 0 calc(var(--u) * .35) calc(var(--u) * 1.2) #0009; }
+body:has(.dr-hud) .j-inset canvas { filter: brightness(.82) saturate(.9); }
+body:has(.dr-hud) .j-inset span { color: #fff3dc; font-size: max(9px, calc(var(--u) * .9)); border-top: calc(var(--u) * .14) solid var(--bronze); }
+
+/* ───────────── cards: the same glass and bronze */
+.dr-cover.dr-cover { background: radial-gradient(90% 80% at 50% 48%, #141848a8, #0a0c26e8); }
+.dr-cover .k-h1.dr-letter { font-size: 3.5em; line-height: 1.12; -webkit-text-stroke-width: .17em; letter-spacing: 0; }
+.dr-cover .k-over { color: var(--bronze-hi); letter-spacing: .16em; text-transform: uppercase; font-size: .9em; }
+.dr-cover .k-tile { border: .14em solid var(--bronze); border-radius: .9em; corner-shape: round; background: var(--glass); box-shadow: inset 0 0 0 .1em #ffdc9a26, 0 0 0 .12em var(--rim), 0 .5em 1.2em #0008; }
+.dr-cover .k-tile.lit { border-color: #8ff4ff; box-shadow: inset 0 0 1.2em #58dcf540, 0 0 0 .12em var(--rim), 0 .5em 1.2em #0008; }
+.dr-cover .k-btn:not(.k-gold) { border-color: var(--bronze); background: var(--glass); box-shadow: inset 0 .1em 0 #ffffff24, 0 .22em 0 #070a1e, 0 .5em 1em #0006; }
+.dr-cover .k-gold { border-color: var(--bronze-hi); box-shadow: inset 0 .1em 0 #fff9, 0 0 0 .12em var(--rim), 0 .26em 0 .1em var(--bronze-lo), 0 .7em 1.3em #0008; }
+.dr-cover .gz-keys kbd { border-color: var(--bronze); }
+.dr-cover .dr-film { border-radius: .6em; corner-shape: round; }
+.dr-cover.dr-cover .dr-won > .dr-town { border-color: var(--bronze); corner-shape: round; }
+.dr-cover .gz-fact > .dr-medal { width: 4.4em; height: 4.4em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .full > .dr-glint { animation: dr-glint 1.3s ease-in-out infinite alternate; } @keyframes dr-glint { from { rotate: 0deg; transform: scale(.7); } to { rotate: 45deg; transform: scale(1.1); } }
+  .on .dr-p-foe { animation: dr-hover .5s ease-in-out infinite alternate; } @keyframes dr-hover { to { transform: translateY(-4px); } }
+  .on .dr-p-swing { animation: dr-swing .62s cubic-bezier(.6, 0, .3, 1) infinite; } @keyframes dr-swing { 0%, 20% { transform: rotate(-22deg); } 55%, 100% { transform: rotate(20deg); } }
+  .on .dr-p-step { animation: dr-step .7s ease-out infinite; } @keyframes dr-step { 0%, 15% { transform: translate(-12px, 0) rotate(0); } 40% { transform: translate(-5px, -5px) rotate(9deg); } 65%, 100% { transform: translate(2px, 0) rotate(0); } }
+  .on .dr-p-jump { animation: dr-jump .7s ease-in-out infinite; } @keyframes dr-jump { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-8px); } }
+  .on .dr-p-duck { animation: dr-duck .7s ease-in-out infinite; } @keyframes dr-duck { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: translateY(-2px) scale(.96, 1.14); } 45%, 80% { transform: translateY(0) scale(1.04, .94); } }
+}
+.dr-cover.dr-cover .dr-won .k-tile[data-id=light] { width: 25em; }

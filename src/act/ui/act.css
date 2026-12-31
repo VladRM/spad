@@ -1,0 +1,117 @@
+/* The action level. The parts (plates, words, buttons) are in src/ui/kit.css, hearts, pause button and stop plate in src/joc/ui/joc.css; here is only what this fight has more.
+   --u is 1% of a 16:9 screen. Everything over the fight moves only with transform, scale, translate and opacity. */
+:where([class^=a-], [class^=a-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=a-] svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.a-picto { display: block; width: 100%; aspect-ratio: 1; }
+
+/* ───────────── energy of the boss: his name, the trough, both batteries at its ends, the core below */
+.a-boss { position: absolute; top: calc(var(--u) * .8); left: 50%; translate: -50% 0; width: calc(var(--u) * 42); display: grid; justify-items: center; gap: calc(var(--u) * .1); }
+.a-boss > b { font-size: calc(var(--u) * 1.75); -webkit-text-stroke-width: .3em; }
+.a-row { display: flex; align-items: center; width: 100%; }
+.a-part { display: block; position: relative; flex: none; width: calc(var(--u) * 4.1); aspect-ratio: 1; filter: drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .3) #0008); z-index: 1; }
+.a-L { margin-right: calc(var(--u) * -.9); } .a-R { margin-left: calc(var(--u) * -.9); }
+.a-boss > .a-core { width: calc(var(--u) * 3.7); margin-top: calc(var(--u) * -1.85); }
+.a-bar { flex: 1; display: flex; gap: calc(var(--u) * .3); height: calc(var(--u) * 2.1); padding: calc(var(--u) * .3) calc(var(--u) * .9); }
+.a-bar span { position: relative; flex: 1; overflow: hidden; background: #ffffff1f; }
+.a-bar i, .a-gauge i { position: absolute; inset: 0; border-radius: inherit; corner-shape: inherit; transform-origin: 0; background: linear-gradient(var(--gold-hi), var(--gold) 45%, var(--gold-lo)); }
+.a-hud .a-ghost { background: #fff; transition: transform .35s .8s ease-in; }
+.a-level { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--k, 1)); transition: transform .25s; } .a-core .a-level { transform-origin: 50% 50%; transform: scale(calc(.55 + .45 * var(--k, 1))); }
+.a-broken, .a-lock, .a-ringed { opacity: 0; } .a-part.gone .a-whole, .a-core.locked .a-whole { opacity: 0; } .a-part.gone .a-broken, .a-core.locked .a-lock { opacity: 1; }
+.a-part { transition: scale .4s; } .a-core.locked { scale: .85; } .a-part.gone { scale: .84; }
+.a-part.open { scale: 1.22; } .a-part.open .a-ringed { opacity: 1; }
+/* the part that was hit, large, for a moment: under the bubble of the scorpion */
+.a-gauge { position: absolute; right: calc(var(--u) * 1.8); top: calc(var(--u) * 19); width: calc(var(--u) * 19); height: calc(var(--u) * 6); display: flex; gap: calc(var(--u) * .45); padding: calc(var(--u) * .6); border-radius: calc(var(--u) * 1.1); border-width: calc(var(--u) * .25); border-color: var(--edge-hi); opacity: 0; scale: .8; transition: opacity .3s, scale .3s; }
+.a-gauge.on { opacity: 1; scale: 1; transition: opacity .08s, scale .12s; }
+.a-gauge::before { content: ""; position: absolute; left: calc(var(--u) * -1.25); top: 28%; bottom: 28%; width: calc(var(--u) * 1); border-radius: calc(var(--u) * .4) 0 0 calc(var(--u) * .4); corner-shape: bevel; background: #c9d6ff; }
+.a-gauge > span { position: relative; flex: 1; border-radius: calc(var(--u) * .4); corner-shape: bevel; background: #ffffff1c; }
+.a-gauge.a-core5 { border-radius: calc(var(--u) * 3); border-color: var(--light); } .a-gauge.a-core5::before { display: none; }
+.a-core5 > span:first-child { border-radius: calc(var(--u) * 2.4) calc(var(--u) * .4) calc(var(--u) * .4) calc(var(--u) * 2.4); } .a-core5 > span:last-child { border-radius: calc(var(--u) * .4) calc(var(--u) * 2.4) calc(var(--u) * 2.4) calc(var(--u) * .4); }
+.a-gauge .a-crack { position: absolute; inset: 0; opacity: 0; } .a-gauge .out .a-crack { opacity: 1; }
+
+/* ───────────── yours: the epic blow, the shield, blows in a row */
+.a-epic { position: absolute; left: calc(var(--u) * 2.6); bottom: calc(var(--u) * 2.2); width: calc(var(--u) * 12.5); aspect-ratio: 1; }
+.a-orb { position: absolute; inset: 5%; border-radius: 50%; overflow: hidden; background: #0b1030d0; } .a-orb .a-picto { position: absolute; inset: 5%; width: 90%; opacity: .7; transition: opacity .3s; }
+.a-liquid { position: absolute; inset: 0; background: linear-gradient(#dffbff 0, var(--light-mid) 7%, var(--light-lo) 60%, #174f9c); transition: transform .25s linear; opacity: .8; }
+.a-ring { position: absolute; inset: 0; } .a-ring svg { rotate: -90deg; }
+.a-rays { position: absolute; inset: -30%; opacity: 0; }
+.a-epic > b { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; font-size: calc(var(--u) * 2.7); color: var(--light); opacity: 0; }
+.a-epic.ready :is(.a-picto, b) { opacity: 1; } .a-epic.ready .a-liquid { opacity: .5; } .a-epic.ready .a-rays { opacity: .75; } .a-epic.ready.quiet > b { opacity: 0; }
+.a-shield { position: absolute; left: calc(50% - var(--u) * 16); bottom: calc(var(--u) * 2.5); width: calc(var(--u) * 7); aspect-ratio: .44; opacity: 0; transition: opacity .25s; } .a-shield.on { opacity: 1; }
+.a-shield.low .a-bow { stroke: var(--warn); } .a-shield.broken { opacity: .55; } .a-shield.broken .a-bow { stroke: #aab2d8; }
+.a-combo { position: absolute; right: calc(var(--u) * 5); top: calc(var(--u) * 25.8); display: grid; justify-items: center; opacity: 0; scale: .8; rotate: -4deg; transition: opacity .25s, scale .25s; }
+.a-combo.on { opacity: 1; scale: 1; } .a-combo b { font-size: calc(var(--u) * 6.4); line-height: .95; color: var(--light); } .a-combo span { font-size: calc(var(--u) * 2.2); -webkit-text-stroke-width: .26em; } .a-combo.hot b { color: #fff; }
+/* the demo has its own bar along the lower edge */
+.j-demoing .a-epic { bottom: calc(var(--u) * 6.4); } .j-demoing .a-shield { bottom: calc(var(--u) * 6.4); }
+
+/* ───────────── words */
+/* One move, to the right of the hero; a step to the left stands on his left. No plate, and outside of the signs on the floor around him (rings, the way of a charge): they are the true warning.
+   Gold = get out of the way, light = the sword strikes: as in the other fights. */
+.a-hint { position: absolute; left: calc(50% + var(--u) * 19); bottom: calc(var(--u) * 10); width: calc(var(--u) * 11.5 * var(--g-size, 1)); display: grid; grid-template-columns: 100%; justify-items: center; background: radial-gradient(closest-side, #0b10304d 35%, #0b103000); opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
+/* --g-size, --g-alpha: view/fx/guides.ts */ .a-hint.on { opacity: var(--g-alpha, 1); visibility: visible; transition: opacity .08s; } .a-hint[data-move=left] { left: calc(50% - var(--u) * (19 + 11.5 * var(--g-size, 1))); } .a-hint .a-picto { margin-bottom: calc(var(--u) * -.8); }
+.a-hint b { font-size: calc(var(--u) * 3.2 * var(--g-size, 1)); color: var(--gold); } .a-hint:is([data-move=epic], [data-move=finish], [data-move=slash]) b { color: var(--light); font-size: calc(var(--u) * 2.6 * var(--g-size, 1)); line-height: 1.35; }
+
+.a-say { position: absolute; display: flex; align-items: center; gap: .35em; width: max-content; max-width: calc(var(--u) * 26); font-size: calc(var(--u) * 2.3); opacity: 0; scale: .92; transition: opacity .18s, scale .18s; }
+.a-say.on { opacity: 1; scale: 1; } .a-say .k-said { border-width: calc(var(--u) * .25); border-radius: calc(var(--u) * 1.1); line-height: 1.16; text-wrap: pretty; }
+.a-helper { left: calc(var(--u) * 1.8); top: calc(var(--u) * 7.4); transform-origin: 0 0; } .a-helper .j-helper { flex: none; width: 2.4em; }
+.a-enemy { right: calc(var(--u) * 1.8); top: calc(var(--u) * 7.4); transform-origin: 100% 0; } .a-enemy .k-said { color: #fff; background: #3a459c; border-color: #ffd98a; }
+
+/* The big words fit between the two bubbles: at most 44 wide. */
+.a-big { position: absolute; left: 50%; top: calc(var(--u) * 13.2); translate: -50% -50%; opacity: 0; rotate: -3deg; font-size: calc(var(--u) * 4.9); }
+.a-big[data-kind=cyan] { color: var(--light); } .a-big[data-kind=gold] { color: var(--gold); } .a-big[data-rank="1"] { font-size: calc(var(--u) * 4.6); } .a-big:is([data-rank="4"], [data-rank="5"]) { font-size: calc(var(--u) * 4.5); } .a-big[data-rank="6"] { font-size: calc(var(--u) * 4.2); }
+/* Between the energy of the boss and his eyes. */
+.a-big[data-kind=storm] { top: calc(var(--u) * 12.6); font-size: calc(var(--u) * 4.4); color: var(--gold-hi); } .a-big[data-kind=storm]::before, .a-big[data-kind=storm]::after { content: ""; display: inline-block; width: .5em; height: .95em; margin: 0 .18em -.14em; background: var(--light); clip-path: polygon(62% 0, 8% 56%, 44% 56%, 24% 100%, 94% 38%, 56% 38%, 86% 0); }
+/* Which part of the fight begins: small, right under his energy, above everything that he does. */
+.a-phase { position: absolute; left: 50%; top: calc(var(--u) * 9.6); translate: -50% 0; font-size: calc(var(--u) * 3); opacity: 0; scale: .85; transition: opacity .25s, scale .25s; } .a-phase.on { opacity: 1; scale: 1; } .a-phase small { font-size: .74em; margin-right: .5em; color: var(--light); }
+.a-harm { position: absolute; inset: 0; opacity: 0; background: radial-gradient(75% 75% at 50% 50%, #e2323a00 55%, #e2323a8c 100%); }
+.a-calm :is(.a-shield, .a-hint:not([data-move=finish]), .a-epic) { transition: opacity .5s; } .a-calm .a-shield { opacity: 0; } .a-over .a-epic { opacity: 0; }
+
+/* "I can't see the sword": the plate of the other fights, narrow enough to leave the hint its place, right of the hero. */
+body:has(.a-hud:not([hidden])) .j-blind { width: calc(var(--u) * 17); padding: calc(var(--u) * .8); gap: calc(var(--u) * .4); }
+body:has(.a-hud:not([hidden])) .j-blind b { font-size: calc(var(--u) * 2.35); } body:has(.a-hud:not([hidden])) .j-blind span { font-size: calc(var(--u) * 1.8); }
+/* the child of the demo */
+.a-inset { width: calc(var(--u) * 15); } .a-inset canvas { aspect-ratio: 1; }
+
+/* ───────────── cards: over the living arena */
+.a-story .k-tile { width: 9.3em; padding: .5em .4em .7em; gap: .35em; grid-template-rows: auto auto 1fr; align-content: stretch; } .a-story .a-picto { width: 7.6em; } .a-story .k-tile > b { display: grid; place-items: center; min-height: 2.3em; font-size: 1.02em; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
+.a-keys { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; align-content: center; gap: .4em .3em; min-height: 2.4em; font-size: .85em; color: var(--soft); }
+.a-keys kbd { min-width: 2em; padding: .35em .55em .4em; font: 800 1em/1 var(--font); color: #fff; white-space: nowrap; border: .1em solid var(--edge-hi); border-radius: .4em; background: #0b1030; box-shadow: 0 .18em 0 #070b22; }
+.k-scene.a-won { gap: 1.1em; } .a-won > .j-stars .j-star { width: 5.2em; }
+.a-won .k-tile { width: 14em; padding: .8em .6em .9em; } .a-fact > div { display: flex; align-items: center; justify-content: center; gap: .3em; height: 5em; } .a-fact .a-picto { width: 5em; } .a-fact .j-heart { width: 4.4em; height: 4.1em; } .a-fact .a-clock { width: 3.4em; margin-right: .1em; }
+.a-fact b { font: italic 900 3.3em/1 var(--font); color: var(--light); } .a-fact > span { font-size: 1.05em; }
+.a-got .j-gear { width: 4.6em; height: 5em; } .a-got p > * { display: block; } .a-got small { font-size: 1em; color: var(--light); } .a-got b { font-size: 1.18em; line-height: 1.15; font-weight: 800; }
+
+/* ───────────── standing in front of the camera: sibling of .j-cal */
+.a-stance { z-index: 15; background: radial-gradient(90% 90% at 70% 50%, #26336f, var(--night) 75%); }
+/* The outline: cream while it waits, orange when something is wrong, light when the player stands well. */
+.a-stance { --rim: var(--cream); } .a-stance:is([data-hint=center], [data-hint=closer], [data-hint=back]) { --rim: var(--orange); } .a-stance[data-hint=ok] { --rim: var(--light); }
+.a-stance path { transition: stroke .25s, fill .25s; }
+.a-stance .a-body { position: absolute; left: 50%; bottom: calc(50% - var(--tall, 100%) * .478); height: calc(var(--tall, 100%) * .74); aspect-ratio: .78; translate: -50% 0; transition: opacity .3s; }
+.a-body .a-dark { stroke: var(--night); stroke-width: 11; opacity: .55; } .a-body .a-shape { fill: #0b103026; stroke: var(--rim); stroke-width: 5.5; stroke-dasharray: 12 11; } .a-body .a-fill { stroke: var(--light); stroke-width: 9; }
+.a-stance[data-hint=ok] .a-shape { fill: #58dcf52e; stroke: #8ff4ff80; stroke-dasharray: none; } .a-stance.trying .a-body { opacity: 0; }
+.k-side > .a-guide { flex: 1 1 0; min-height: 0; width: 100%; } .a-stance.trying .a-guide, .a-stance:not(.trying) .k-fill { display: none; }
+.a-guide .a-who { fill: var(--rim); opacity: .55; transform-box: fill-box; transform-origin: 50% 50%; scale: .9; transition: scale .3s, opacity .3s, fill .25s; } .a-guide .a-rim { stroke: var(--rim); stroke-width: 7; stroke-dasharray: 14 15; }
+.a-ways { stroke: var(--rim); stroke-width: 11; opacity: 0; transition: opacity .2s; }
+.a-stance:is([data-hint=nobody], [data-hint=center]) .a-who { opacity: 0; } .a-stance:is([data-hint=nobody], [data-hint=center], [data-hint=back]) .a-in, .a-stance[data-hint=closer] .a-grow { opacity: 1; }
+.a-stance[data-hint=closer] .a-who { scale: .55; } .a-stance[data-hint=back] .a-who { scale: 1.12; } .a-stance[data-hint=ok] .a-who { scale: .97; }
+/* The six moves: the one to try now is large and says how, the others wait in a row below. */
+.a-try { display: none; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6em .5em; list-style: none; } .a-stance.trying .a-try { display: grid; }
+.a-try .k-tile { padding: .25em; gap: 0; align-content: center; } .a-try .k-tile > div { display: none; } .a-try .a-picto { opacity: .8; }
+.a-try .now { grid-column: 1 / -1; order: -1; grid-template-columns: 8.2em minmax(0, 1fr); align-items: center; gap: .5em; padding: .5em .6em .5em .3em; text-align: left; border-color: var(--gold); } .a-try .now.lit { border-color: var(--light); } .a-try .now.warn { border-color: var(--warn); }
+.a-try .now > div { display: grid; gap: .3em; justify-self: start; } .a-try .now .a-picto, .a-try .lit .a-picto { opacity: 1; } .a-try b { font-size: 1.25em; line-height: 1.1; font-weight: 800; } .a-try .now span { font-size: 1.15em; line-height: 1.2; font-weight: 600; }
+.a-try .a-tick { display: none; position: absolute; right: -.3em; bottom: -.3em; width: 1.5em; padding: .25em; border-radius: 50%; color: #06223a; background: var(--light); border: .1em solid var(--night); } .a-try .lit .a-tick { display: block; } .a-try .now .a-tick { width: 2.4em; right: .5em; bottom: .5em; }
+/* measuring: two small marks, filled as the move is seen; the tick takes their place */
+.a-marks { display: flex; gap: .3em; justify-content: center; margin: 0; } .a-marks i { width: .5em; height: .5em; border-radius: 50%; border: .1em solid var(--light); opacity: .55; } .a-marks .on { background: var(--light); opacity: 1; }
+.a-try .now .a-marks { position: absolute; right: .9em; bottom: .8em; gap: .45em; } .a-try .now .a-marks i { width: .95em; height: .95em; } .a-try .lit .a-marks { visibility: hidden; }
+.all .a-try { grid-template-columns: repeat(3, minmax(0, 1fr)); } .all .a-try .k-tile { padding: .4em .3em; } .all .a-try .a-picto { width: 5.6em; }
+/* fills up while nobody moves; the page says how far */
+.a-stance .k-auto::after { animation: none; transform: scaleX(var(--k, 0)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .a-part.open { animation: a-throb .5s ease-in-out infinite alternate; } @keyframes a-throb { to { scale: 1.36; } }
+  .a-boss.storm .a-row { animation: a-rage .09s linear infinite alternate; } @keyframes a-rage { from { translate: calc(var(--u) * -.12) 0; } to { translate: calc(var(--u) * .12) calc(var(--u) * .08); } }
+  .a-epic.ready { animation: a-proud 1.1s ease-in-out infinite alternate; } @keyframes a-proud { to { scale: 1.07; } }
+  .a-epic.ready .a-rays { animation: a-turn 9s linear infinite; } @keyframes a-turn { to { rotate: 1turn; } }
+  .a-hud .j-heart.last { animation: a-throb2 .55s ease-in-out infinite alternate; } @keyframes a-throb2 { to { scale: 1.12; } }
+  .a-ways { animation: a-nudge .6s ease-in-out infinite alternate; } @keyframes a-nudge { from { stroke-opacity: 1; } to { stroke-opacity: .4; } }
+  .a-try .warn { animation: a-beat .4s ease-in-out infinite alternate; } @keyframes a-beat { to { scale: 1.03; } }
+}

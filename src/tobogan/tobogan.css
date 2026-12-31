@@ -1,0 +1,30 @@
+/* The emerald crab (docs/TOBOGAN.md). Plates and buttons: src/ui/kit.css; ribbon, bubble, cards: src/garzi/ui/garzi-ui.css; bronze: src/pod/ui/drum-ui.css, src/pod/pod.css. Here is only what the slide has more. --u is 1% of a 16:9 screen. */
+:where([class^=tb-], [class^=tb-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=tb-] svg { display: block; width: 100%; height: 100%; overflow: visible; } .tb-sign, .cs-crab, .tb-pearl { display: block; aspect-ratio: 1; } .cs-crab svg { display: block; width: 100%; height: 100%; } .tb-sign { border-radius: 50%; background: radial-gradient(circle at 50% 35%, #164b5c, #0a2730); box-shadow: 0 0 0 .14em #12262b, 0 0 0 .26em #c98a35; overflow: hidden; } .tb-sign > canvas { position: static; display: block; width: 100%; height: 100%; }
+.tb-hud .tb-hearts { left: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); } .tb-hud .tb-hearts > .j-heart { width: calc(var(--u) * 3.5); height: calc(var(--u) * 3.2); }
+.tb-hud.gz-hud > .j-pausebtn.j-pausebtn { right: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); }
+
+/* how far: three beads on a thin string of water; in the basin three pearls */
+.tb-way { position: absolute; left: 50%; top: calc(var(--u) * 1.5); translate: -50% 0; width: calc(var(--u) * 24); height: calc(var(--u) * .7); border-radius: 9em; background: #0d3346d0; box-shadow: 0 0 0 calc(var(--u) * .14) #12262bcc, 0 0 0 calc(var(--u) * .26) #c98a35; overflow: hidden; transition: opacity .3s; } .tb-way > i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, #2fb2e4, #8ff4ff); }
+.tb-rally { position: absolute; left: 50%; top: calc(var(--u) * 1.1); translate: -50% 0; display: flex; gap: calc(var(--u) * .5); opacity: 0; transition: opacity .3s; } .tb-rally.on { opacity: 1; } .tb-hud.pool .tb-way { opacity: 0; } .tb-rally > .tb-pearl { width: calc(var(--u) * 3.2); opacity: .38; filter: grayscale(.8) drop-shadow(0 calc(var(--u) * .2) calc(var(--u) * .3) #0008); } .tb-rally > .tb-pearl.on { opacity: 1; filter: drop-shadow(0 0 calc(var(--u) * .6) #8ff4ff); }
+
+/* what the crab says */
+.tb-hud .gz-say { --mid: #0a7565; } .tb-hud .gz-say > .k-said { font-size: calc(var(--u) * 1.8); max-width: calc(var(--u) * 21); }
+.tb-line { position: absolute; left: 50%; top: calc(var(--u) * 1.2); translate: -50% 0; width: max-content; max-width: calc(var(--u) * 42); display: flex; align-items: center; gap: calc(var(--u) * .8); padding: calc(var(--u) * .45) calc(var(--u) * 1.3) calc(var(--u) * .5) calc(var(--u) * .7); font-size: calc(var(--u) * 1.75); line-height: 1.16; font-weight: 700; color: #f2fdff;
+  background: var(--glass); border: calc(var(--u) * .18) solid var(--bronze); border-radius: calc(var(--u) * 1.6); box-shadow: 0 0 0 calc(var(--u) * .14) var(--rim), 0 calc(var(--u) * .3) calc(var(--u) * .9) #0008; opacity: 0; scale: .94; transition: opacity .14s, scale .18s var(--spring); } .tb-line.on { opacity: 1; scale: 1; } .tb-line > .cs-crab { flex: none; width: calc(var(--u) * 3); }
+.tb-hud.dr-hud .gz-title > .gz-heads > :is(.tb-sign, .cs-crab, .tb-pearl) { width: calc(var(--u) * 4.8); } .tb-hud.dr-hud .gz-title b.dr-letter { font-size: calc(var(--u) * 2.5); } .tb-hud.dr-hud .gz-title > div > span { font-size: calc(var(--u) * 1.45); }
+
+/* cards and the menu */
+.tb-moves { display: grid; gap: .5em; justify-items: center; } .tb-moves > ul { display: flex; justify-content: center; gap: .9em; list-style: none; } .tb-moves li { display: grid; justify-items: center; align-content: start; gap: .3em; width: 8.4em; text-align: center; line-height: 1.12; } .tb-moves .tb-sign { width: 5em; } .tb-moves b { font-size: .98em; font-weight: 800; color: #d9fbff; text-wrap: balance; min-height: 1.5em; display: grid; place-items: center; } .tb-moves li > p { display: flex; gap: .25em; font-size: .82em; } .tb-moves span:not(.tb-sign), .tb-free { font-size: .9em; font-weight: 600; color: var(--soft); }
+.tb-story.k-scene { gap: .95em; } .tb-story > .k-lead { max-width: 38em; } .tb-tale, .tb-faces, .tb-stars { display: flex; align-items: center; justify-content: center; gap: .8em; } .tb-tale > * { width: 5em; } .tb-tale > .tb-pearl { width: 2.6em; } .tb-tale > .cs-crab { width: 6.4em; } .tb-faces > * { width: 5.6em; } .tb-stars > .j-star { width: 5.4em; height: 5.4em; }
+.tb-won .gz-fact > :is(.cs-crab, .tb-sign, .tb-pearl) { flex: none; width: 3.2em; } .tb-won .k-tile { width: 15.5em; } .tb-won .gz-fact b { font-size: 1.55em; white-space: nowrap; }
+.tb-note { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 1.1em; padding: 2em; text-align: center; font-size: clamp(12px, calc(var(--u) * 1.5), 36px); background: radial-gradient(90% 80% at 50% 48%, #0c2e3a80, #051a22d0); } .tb-note > .k-lead { max-width: 40em; margin: 0; } .tb-note > .k-row { align-items: center; } .tb-note > .k-row .k-lead { font-size: 1.05em; margin: 0; } .tb-note .k-bar { width: 22em; } .tb-note > .tb-moves { padding: .9em 1em .8em; border-radius: 1em; background: #0a2730a8; border: .1em solid #c98a3580; } .tb-note .k-btn:not(.k-gold, .k-plain) { border-color: #c98a35; }
+/* five hearts beside their words */
+.tb-faces ~ .k-tiles .gz-hearts { margin-right: 1.4em; } .tb-faces ~ .k-tiles .gz-hearts .j-heart { width: 2em; height: 1.85em; }
+
+/* the words stay on the screen, in both languages */
+.tb-hud > .gz-hint > b.k-shout { font-size: calc(var(--u) * 5 * var(--g-size, 1)); line-height: 1.3; }
+.tb-hud > .gz-hint[data-move=strike] > b.k-shout { font-size: calc(var(--u) * 3.7 * var(--g-size, 1)); }
+.tb-moves kbd { min-width: 1.7em; padding: .1em .4em; border: .1em solid #c98a35; border-radius: .35em; background: #0a2730; color: #f2fdff; font: 800 1.15em/1.35 var(--font); }
+/* a little night behind picture and word, the same for every move, so that they read on pale stone too */
+.tb-hud > .gz-hint { background: radial-gradient(closest-side, #0a2338b8 20%, #0a233870 62%, #0a233800); }

@@ -1,0 +1,129 @@
+/*
+ * One look for every word, button and panel: PLATES AND LIGHT (docs/GHID-VIZUAL.md, "Interfata").
+ *   plate  = armour of the robots: dark blue, cut corners, bolts. Every panel, tile and quiet button.
+ *   gold   = the plate you strike: the one thing to do now. At most one gold button on a screen.
+ *   light  = yours: what is chosen, focused, filled, recognised. Pale cyan, like the blade.
+ *   cream  = Surubel speaks. orange = something wants attention. red = hearts and the cape, nothing else.
+ *   paper  = only the map and the pictures of the islands.
+ * Sizes follow --u, 1% of a 16:9 screen, so a laptop and a TV look the same; inside a component everything is in em.
+ */
+:root {
+  --u: min(1vw, 1.7778vh);
+  --night: #0b1030; --ink: #2b2433; --paper: #fdf0dc; --cream: #fff7e8;
+  --plate-hi: #33428a; --plate: #1d2760; --plate-lo: #121a45; --edge: #8fa8ff5c; --edge-hi: #c9d6ff8c;
+  --gold: #FFC02C; --gold-hi: #ffe08a; --gold-lo: #ee9a1c; --gold-deep: #8a5200;
+  --light: #8FF4FF; --light-mid: #58dcf5; --light-lo: #1f8fd0;
+  --orange: #F27530; --warn: #ffb27a; --soft: #c3cef5;
+  --font: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  --hand: "Chalkboard SE", "Comic Sans MS", "Segoe Print", system-ui, sans-serif;
+  --cut: .85em;
+  --spring: cubic-bezier(.2, 1.5, .4, 1);
+}
+.k { box-sizing: border-box; font-family: var(--font); font-weight: 600; color: #fff; }
+:where(.k, .k *, .k *::before, .k *::after) { box-sizing: border-box; margin: 0; padding: 0; }
+:where(.k) :where(button) { font: inherit; color: inherit; }
+.k [hidden] { display: none !important; }
+.k svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ───────────── words */
+.k-over { font-weight: 700; font-size: 1.05em; line-height: 1.3; color: var(--light); }
+.k-h1 { font: italic 900 3.4em/1 var(--font); letter-spacing: -.02em; color: var(--gold); text-wrap: balance; }
+.k-h2 { font: 800 1.35em/1.15 var(--font); }
+.k-lead { font-size: 1.28em; line-height: 1.32; font-weight: 600; text-wrap: balance; }
+.k-soft { font-size: 1em; line-height: 1.35; font-weight: 500; color: var(--soft); text-wrap: pretty; }
+/* over a moving picture */
+.k-out :is(.k-over, .k-h1, .k-lead, .k-soft) { text-shadow: 0 .05em 0 var(--night), 0 0 .6em var(--night), 0 0 .2em #0b1030aa; }
+.k-icon { display: block; flex: none; width: 1.5em; aspect-ratio: 1; }
+
+/* ───────────── plates */
+.k-plate { position: relative; border: .14em solid var(--edge); border-radius: calc(var(--cut) * 1.5); corner-shape: bevel;
+  background: linear-gradient(160deg, var(--plate-hi) 0, var(--plate) 38%, var(--plate-lo) 100%);
+  box-shadow: inset 0 .12em 0 #ffffff24, 0 .25em 0 #070b22, 0 1em 2.6em #0009; }
+/* four bolts, for the large ones */
+.k-bolts::before { content: ""; position: absolute; inset: 1em; pointer-events: none; --b: radial-gradient(circle at 38% 34%, #b9c8ff 0 12%, #6f82c9 30%, #39478f 58%, #0b1030 62% 72%, #0000 74%);
+  background: var(--b) 0 0 / .85em .85em, var(--b) 100% 0 / .85em .85em, var(--b) 0 100% / .85em .85em, var(--b) 100% 100% / .85em .85em; background-repeat: no-repeat; }
+.k-tiles { display: flex; justify-content: center; align-items: stretch; gap: .9em; list-style: none; }
+.k-tile { position: relative; display: grid; align-content: start; justify-items: center; gap: .5em; padding: .8em .9em 1em; text-align: center; line-height: 1.2; font-weight: 700; text-wrap: balance;
+  border: .14em solid var(--edge); border-radius: var(--cut); corner-shape: bevel; background: linear-gradient(170deg, #33428ae6, #1d2760e6 45%, #121a45e6); box-shadow: inset 0 .1em 0 #ffffff1f, 0 .22em 0 #070b22b0; }
+.k-tile.lit { border-color: var(--light); background: linear-gradient(170deg, #2a86b8ee, #1c4f94ee 50%, #172a70ee); }
+.k-tile.warn { border-color: var(--warn); background: linear-gradient(170deg, #7a4a3aee, #3c2b52ee 55%, #1b1f4eee); }
+.k-tile.paper { border-color: #e9d9bd; background: linear-gradient(#7fa3cc2e 1px, #0000 1px) 0 .4em / 100% 1.15em, linear-gradient(90deg, #7fa3cc2e 1px, #0000 1px) .4em 0 / 1.15em 100%, var(--paper); color: var(--ink); }
+
+/* ───────────── buttons: steel, gold, plain */
+.k-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .55em; min-height: 2.5em; padding: .5em 1.25em .55em; font: 700 1em/1.15 var(--font) !important; color: #fff; white-space: nowrap; cursor: pointer; user-select: none;
+  border: .13em solid var(--edge-hi); border-radius: .62em; corner-shape: bevel; background: linear-gradient(#41529f, #28357a 55%, #1f2a66); box-shadow: inset 0 .1em 0 #ffffff33, 0 .22em 0 #0a0f2e, 0 .5em 1em #0006; transition: translate .09s, box-shadow .09s, filter .12s; }
+.k-btn > .k-icon { width: 1.35em; margin-left: -.15em; }
+.k-btn:hover { filter: brightness(1.16); }
+.k-btn:active { translate: 0 .16em; box-shadow: inset 0 .1em 0 #ffffff33, 0 .06em 0 #0a0f2e, 0 .2em .5em #0006; }
+.k-btn[aria-pressed=true] { color: #06223a; border-color: #e4fdff; background: linear-gradient(#c4f9ff, var(--light) 45%, var(--light-mid)); }
+.k-gold { font-size: 1.3em !important; font-weight: 800 !important; padding-inline: 1.5em; color: #2a1700; border-color: #fff0bd; background: linear-gradient(var(--gold-hi), var(--gold) 45%, var(--gold-lo)); box-shadow: inset 0 .1em 0 #fff9, 0 .24em 0 var(--gold-deep), 0 .6em 1.3em #0007; }
+.k-gold:active { box-shadow: inset 0 .1em 0 #fff9, 0 .06em 0 var(--gold-deep), 0 .2em .5em #0007; }
+.k-gold::before, .k-gold::after { content: ""; position: absolute; top: 50%; width: .42em; aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fff6d8 0 18%, #c98a1c 50%, #7a4800 72%); }
+.k-gold::before { left: .5em; } .k-gold::after { right: .5em; }
+/* presses itself when this has filled up: the player stands far from the keyboard */
+.k-gold > .k-auto { position: absolute; inset: auto 14% .2em; height: .16em; border-radius: 9em; background: #2a170033; overflow: hidden; } .k-gold > .k-auto::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #2a1700; transform-origin: 0; animation: k-fill var(--auto) linear both; } @keyframes k-fill { from { transform: scaleX(0); } }
+.k-plain { min-height: 2.2em; padding: .35em .7em; border-color: #0000; background: none; box-shadow: none; color: var(--soft); font-weight: 600 !important; } .k-plain:hover { color: #fff; } .k-plain:active { box-shadow: none; }
+.k :is(button, a, summary):focus-visible { outline: .2em solid var(--light); outline-offset: .2em; }
+.k-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .8em; }
+.k-col { display: grid; gap: .7em; }
+/* choose one of a few */
+.k-seg { display: inline-flex; gap: .15em; padding: .2em; border-radius: .7em; corner-shape: bevel; background: #070b22d0; border: .1em solid var(--edge); }
+.k-seg button { min-width: 2.4em; min-height: 1.9em; padding: .25em .8em; border: 0; border-radius: .5em; corner-shape: bevel; background: none; color: var(--soft); font: 700 1em/1.2 var(--font); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.k-seg button:hover { color: #fff; background: #ffffff14; } .k-seg button[aria-pressed=true] { color: #06223a; background: linear-gradient(#c4f9ff, var(--light-mid)); }
+.k-seg .k-icon { width: 1.15em; }
+.k-bar { height: .62em; border-radius: 9em; padding: .12em; background: #070b22cc; box-shadow: 0 0 0 .1em var(--edge); overflow: hidden; } .k-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--light-lo), var(--light)); transform: scaleX(0); transform-origin: 0; }
+
+/* ───────────── the way through several steps */
+.k-steps { display: flex; align-items: center; list-style: none; gap: .4em; font-size: 1em; font-weight: 700; color: #97a6dc; }
+.k-steps li { display: flex; align-items: center; gap: .4em; white-space: nowrap; } .k-steps li + li::before { content: ""; width: .9em; height: .16em; border-radius: 9em; background: #97a6dc66; }
+.k-steps i { display: grid; place-items: center; width: 1.65em; height: 1.65em; font-style: normal; font-size: .95em; line-height: 1; border-radius: .5em; corner-shape: bevel; background: #0b1030; border: .12em solid #97a6dc88; }
+.k-steps li > span { display: none; } .k-steps .now { color: #fff; } .k-steps .now > span { display: inline; } .k-steps i > .k-icon { width: 1em; } .k-steps .now i { background: linear-gradient(#c4f9ff, var(--light-mid)); border-color: #fff; color: #06223a; }
+.k-steps .done { color: var(--light); } .k-steps .done::before { background: var(--light-mid) !important; } .k-steps .now::before { background: var(--light-mid) !important; } .k-steps .done i { border-color: var(--light-mid); color: var(--light); }
+
+/* ───────────── a full screen: title, a row of tiles, what to do now */
+.k-cover { position: fixed; inset: 0; display: grid; place-items: center; padding: calc(var(--u) * 2.2) calc(var(--u) * 3); overflow: auto; font-size: clamp(12px, calc(var(--u) * 1.55), 38px);
+  background: radial-gradient(90% 80% at 50% 48%, #0b1030b0, #0b1030e0); }
+.k-scene { display: grid; justify-items: center; gap: 1.25em; width: 100%; max-width: 66em; text-align: center; }
+.k-scene > .k-over + .k-h1 { margin-top: -.18em; } .k-scene > .k-lead { max-width: 38em; }
+.k-tools { position: fixed; z-index: 2; top: calc(var(--u) * 1.5); right: calc(var(--u) * 1.8); font-size: clamp(12px, calc(var(--u) * 1.25), 30px); }
+
+/* ───────────── the player in front of the camera: words on the left, the picture on the right. The picture is never covered. */
+.k-cam { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 32fr) minmax(0, 68fr); gap: calc(var(--u) * 2.2); padding: calc(var(--u) * 2); font-size: clamp(12px, calc(var(--u) * 1.5), 36px); }
+.k-cam.wide { grid-template-columns: minmax(0, 43fr) minmax(0, 57fr); } .k-cam.wide .k-h1 { font-size: 2.7em; } .k-cam.wide .k-lead { font-size: 1.3em; }
+.k-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1em; }
+.k-side .k-h1 { font-size: 2.65em; } .k-side .k-lead { font-size: 1.5em; line-height: 1.22; text-wrap: pretty; } .k-side > .k-fill { flex: 1; min-height: 0; }
+/* the film takes what is left of the height */
+.k-side > .k-coach { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; }
+.k-side .k-row { justify-content: flex-start; gap: .55em .65em; }
+/* small settings, not in the way of the child: word and choice on one line */
+.k-set { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: .45em .8em; font-size: .95em; }
+.k-view { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; }
+.k-view > canvas { border: .16em solid var(--edge-hi); border-radius: 1.4em; corner-shape: bevel; }
+.k-count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font: italic 900 15em/1 var(--font); color: #fff; -webkit-text-stroke: .11em var(--night); paint-order: stroke fill; } .k-count:empty { display: none; }
+@media (max-aspect-ratio: 1) {
+  .k-cam, .k-cam.wide { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); font-size: clamp(12px, 1.9vw, 30px); } .k-tiles { flex-wrap: wrap; }
+}
+
+/* ───────────── the sword with its two bands (src/ui/sword.ts) */
+.k-saber { display: grid; gap: .7em; width: 100%; } .k-saber > svg { height: auto; }
+.k-ends { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.4em), 1fr)); gap: .6em; list-style: none; text-align: left; }
+.k-ends li { display: flex; align-items: center; gap: .6em; padding: .55em .7em; border: .12em solid var(--edge); border-radius: .7em; corner-shape: bevel; background: #0b1030b8; line-height: 1.2; min-width: 0; }
+.k-ends li.ok { border-color: var(--light-mid); background: #14507cb8; } .k-ends li.bad { border-color: var(--warn); background: #5a3a4ab8; }
+.k-ends b { display: block; font-weight: 800; } .k-ends small { display: block; font-size: .92em; font-weight: 500; color: #e3eaff; }
+.k-dot { flex: none; position: relative; width: 1.9em; height: 1.9em; border-radius: 50%; border: .16em solid #fff; } .k-dot.none { border-style: dashed; border-color: #97a6dc; }
+.k-dot > .k-icon { position: absolute; right: -.55em; bottom: -.4em; width: 1.05em; padding: .12em; border-radius: 50%; color: #06223a; background: var(--light); } .bad > .k-dot > .k-icon { background: var(--warn); color: #3a1500; }
+.k-colours { display: flex; flex-wrap: wrap; align-items: center; justify-content: inherit; gap: .3em .9em; font-weight: 700; } .k-colours span { display: inline-flex; align-items: center; gap: .4em; } .k-colours i { width: 1.15em; height: 1.15em; border-radius: 50%; border: .13em solid #fff; }
+
+/* ───────────── speech */
+.k-said { position: relative; color: var(--ink); background: var(--cream); border: .13em solid var(--ink); border-radius: .7em; corner-shape: bevel; padding: .5em .8em .55em; font-weight: 700; line-height: 1.2; text-wrap: pretty; box-shadow: 0 .3em 1em #0007; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .k-scene > * { animation: k-rise .34s ease-out backwards; } .k-scene > :nth-child(2) { animation-delay: .03s; } .k-scene > :nth-child(3) { animation-delay: .06s; } .k-scene > :nth-child(4) { animation-delay: .1s; } .k-scene > :nth-child(n+5) { animation-delay: .14s; }
+  @keyframes k-rise { from { opacity: 0; translate: 0 1em; } }
+}
+
+/* ───────────── over a fight: short words with a dark rim, readable on anything; and the trough for energy */
+.k-shout { font: italic 900 1em/1.1 var(--font); letter-spacing: -.01em; color: #fff; -webkit-text-stroke: .17em var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.k-trough { border-radius: .5em; corner-shape: bevel; background: linear-gradient(#070b22e6, #121a45e6); border: calc(var(--u) * .16) solid #c9d6ff80; box-shadow: 0 calc(var(--u) * .25) calc(var(--u) * .8) #0007; }
+/* a plate that stops the game: missing player, too close, no sword */
+.k-stop { position: absolute; left: 50%; top: 44%; translate: -50% -50%; display: grid; justify-items: center; gap: .25em; width: max-content; max-width: calc(var(--u) * 70); padding: 1.1em 2em 1.2em; text-align: center; font-size: calc(var(--u) * 2.4); line-height: 1.25; border-color: var(--warn); } .k-stop b { font: italic 900 2.1em/1.05 var(--font); color: var(--gold); letter-spacing: -.02em; }

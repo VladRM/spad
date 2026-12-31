@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "spad",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5230
+    },
+    {
+      "name": "proba",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--outDir",
+        "node_modules/.proba-build",
+        "--port",
+        "5250"
+      ],
+      "port": 5250
+    }
+  ]
+}

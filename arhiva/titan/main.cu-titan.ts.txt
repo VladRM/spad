@@ -1,0 +1,278 @@
+/**
+ * The game page: which screen comes after which. The fights themselves are in game.ts and, for level 4, in src/act/act.ts.
+ *   ?level=1..5  &mode=demo|mouse|camera  &phase=0..  &auto=1 (no cards before the fight)  &rewards=all  &lang=ro|en  &fake (development: a cartoon player instead of the camera)
+ *   level 4 only:  &seed=n  &skill=good|kid|clumsy (the player of the demo)  &clasic=1 (its first version, with the lines)
+ *                  &titan=1 (first the way over the back of the giant, src/titan, then the scorpion; &phase is then the part of the way)
+ *   window.__joc = { view, screen, events, fps, info, frames, audio, camera } for tests
+ */
+import { getLang, initLang, t } from '../proba/i18n.ts';
+import { errorCode, type ErrorCode } from '../proba/port.ts';
+import { loadPlayer, savePlayer } from '../proba/store.ts';
+import { absNow } from '../track/types.ts';
+import { demoBot, Game } from './game.ts';
+import type { CameraInput } from './input/camera.ts';
+import { MouseInput } from './input/mouse.ts';
+import { isAct, levelsFor } from './levels/index.ts';
+import { ActGame } from '../act/act.ts';
+import { ActCamera } from '../act/input/camera.ts';
+import { KeysInput } from '../act/input/keys.ts';
+import { ActBot, CLUMSY, GOOD, KID } from '../act/sim/bot.ts';
+import { ActCards, type Card } from '../act/ui/cards.ts';
+import { stanceView } from '../act/ui/stance.ts';
+import type { ActView } from '../act/types.ts';
+import { TitanGame } from '../titan/titan.ts';
+import { CLUMSY as TITAN_CLUMSY, GOOD as TITAN_GOOD, KID as TITAN_KID, TitanBot } from '../titan/sim/bot.ts';
+import type { TitanView } from '../titan/types.ts';
+import { TitanCards, type TitanCard } from '../titan/ui/cards.ts';
+import type { Hand, Level } from './types.ts';
+import { calibrateView } from './ui/calview.ts';
+import { loadProgress, rewardsOf } from './ui/progress.ts';
+import { DemoBar, Screens, type PlayMode, type Screen } from './ui/screens.ts';
+import { Voice } from './ui/voice.ts';
+
+initLang();
+const q = new URLSearchParams(location.search), root = document.querySelector<HTMLElement>('#app')!, all = q.get('rewards') === 'all', clasic = q.has('clasic'), titanic = q.has('titan') && !clasic;
+const LEVELS = levelsFor(clasic), action = (l: Level) => isAct(l, clasic);
+const screens = new Screens(root), cards = new ActCards(root), tcards = new TitanCards(root);
+/** One camera for all levels: the older ones use the sword it holds inside. */
+let game: Game | null = null, cam: ActCamera | null = null, mode: PlayMode = 'mouse', level: Level = LEVELS[0];
+/** A level chosen before the way of playing (link, "you play" in the demo). */
+let wanted: Level | null = LEVELS.find((l) => String(l.n) === q.get('level')) ?? null;
+/** The phase it starts from: the checkpoint, when the camera interrupted a fight. `direct`: without the card before it. */
+let from = Math.max(0, Number(q.get('phase')) || 0), direct = q.get('auto') === '1';
+/** Level 4 begins with the way over the giant; true = on the way now, false = at the scorpion. `kept`: the checkpoint in `wanted` and `from` belongs to that one. */
+let onWay = titanic, kept = false;
+const WAY = { ro: 'Titanul furtunii', en: 'The Storm Titan' }; let wayLevel: Level | null = null;
+/** Every change of screen makes slower, older work useless. */
+let job = 0;
+const say = (ro: string, en: string) => () => (document.documentElement.lang === 'en' ? en : ro);
+const show = (s: Screen) => { cards.hide(); tcards.hide(); screens.show(s); }, hide = () => { cards.hide(); tcards.hide(); screens.hide(); }, card = (c: Card) => { screens.hide(); tcards.hide(); cards.show(c); }, tcard = (c: TitanCard) => { screens.hide(); cards.hide(); tcards.show(c); };
+const shown = () => screens.current ?? cards.current ?? tcards.current;
+const after = (l: Level) => LEVELS.find((x) => x.n === l.n + 1) ?? null;
+
+try { game = new Game(root); } catch (e) { console.error(e); }
+if (!game) show({ at: 'message', title: () => t('err.browser'), text: () => t('err.browser.do') });
+else run(game);
+
+function run(g: Game) {
+  const bar = new DemoBar(root, {
+    play: () => { wanted = level; from = 0; kept = false; title(); }, next: () => { if (action(level) && onWay) return scorpion(); const n = after(level); if (n) story(n); else map(); }, exit: () => title(),
+  });
+  /** What the bar of the demo calls it: the way has a name of its own. */
+  const barFor = (l: Level) => bar.show(action(l) && onWay ? wayLevel ??= { ...l, title: WAY } : l);
+  /** From the giant's head straight to the fight. */
+  const scorpion = () => { onWay = false; void play(level); };
+  const voice = new Voice(() => !g.audio.muted);
+  const music = (on: boolean) => { if (on) g.audio.setMusic('map'); };
+  // ───────────────────────── who has the stage: the older game or the action level. Never both.
+  let act: ActGame | null = null, titan: TitanGame | null = null, moved = false;
+  const onStage = () => (act?.awake ? act : titan?.awake ? titan : null);
+  const aside = (on: boolean) => { moved = on; (onStage() ?? g).aside(on); };
+  const fighting = () => onStage()?.fighting ?? g.fighting;
+  function actGame() {
+    if (act) return act;
+    const a = act = new ActGame(root, g.stage.renderer);
+    a.onPause = pause; a.onEnd = ended; a.onSay = (who, text) => voice.say(who, text, getLang()); a.onHush = () => voice.stop();
+    a.onSilent = () => trouble('disconnected');
+    return a;
+  }
+  function titanGame() {
+    if (titan) return titan;
+    const a = titan = new TitanGame(root, g.stage.renderer);
+    a.onPause = pause; a.onEnd = arrived; a.onSay = (who, text) => voice.say(who, text, getLang()); a.onHush = () => voice.stop();
+    a.onSilent = () => trouble('disconnected');
+    return a;
+  }
+  function prepare(l: Level, onProgress?: (k: number) => void) {
+    const o = { rewards: rewards(l), hand: hand(), onProgress };
+    if (action(l)) {
+      const a = onWay ? titanGame() : actGame(), was = onStage();
+      if (was !== a) { if (was) was.sleep(); else g.sleep(); }
+      const p = a.prepare(o); a.aside(moved); return p;
+    }
+    const was = onStage(); if (was) { was.sleep(); g.wake(); g.aside(moved); }
+    return g.prepare(l, o);
+  }
+  screens.sound = { get: () => !g.audio.muted, set: (on) => { for (const x of [g, act, titan]) if (x) { x.audio.unlock(); x.audio.muted = !on; } if (!on) voice.stop(); } };
+  screens.onLang = () => { if (mode === 'demo' && (onStage() ?? g).view) barFor(level); };
+  for (const e of ['pointerdown', 'keydown'] as const) addEventListener(e, () => { for (const x of [g, act, titan]) x?.audio.unlock(); });
+
+  const setHand = (x: Hand) => { const p = loadPlayer(); p.hand = x; if (p.profile) p.profile = { ...p.profile, hand: x }; savePlayer(p); void prepare(level); };
+  const hand = () => (mode === 'demo' ? 'right' as const : mode === 'camera' && cam ? cam.player.hand : loadPlayer().hand);
+  const rewards = (l: Level) => (all ? LEVELS.map((x) => x.reward.id) : mode === 'demo' ? LEVELS.filter((x) => x.n < l.n).map((x) => x.reward.id) : rewardsOf(loadProgress()));
+  /** Leaves whatever is going on. Returns a test: is this still the newest thing asked for? */
+  const go = () => { const mine = ++job; stopInput?.(); stopInput = null; g.quit(); act?.quit(); titan?.quit(); voice.stop(); bar.hide(); screens.onIdleEsc = null; return () => mine === job; };
+  let stopInput: (() => void) | null = null;
+
+  // ───────────────────────── screens
+  function title() {
+    go(); cam?.stop(); cam = null; aside(true); music(true);
+    mode = 'mouse'; direct = false; if (!kept) onWay = titanic;
+    void prepare(wanted ?? LEVELS.find((l) => !loadProgress().won[l.id]) ?? LEVELS[4]);
+    show({ at: 'title', camera: () => choose('camera'), mouse: () => choose('mouse'), demo: () => choose('demo'), trial: () => { location.href = './index.html'; } });
+  }
+  function choose(m: PlayMode) {
+    mode = m; aside(false);
+    if (m === 'camera') return show({ at: 'safety', go: () => void camera(), back: title });
+    enter();
+  }
+  function enter() {
+    const l = wanted ?? (mode === 'demo' || direct ? LEVELS[0] : null), phase = from, now = direct;
+    wanted = null; from = 0; direct = kept = false;
+    if (l && now) void play(l, phase); else if (l) story(l, phase); else map();
+  }
+  function map() {
+    go(); onWay = titanic; music(true); aside(false);
+    show({ at: 'map', levels: LEVELS, progress: loadProgress(), mode, pick: (l) => story(l), back: title, ...(mode === 'camera' && { colours: () => void colours(true) }) });
+  }
+  function story(l: Level, phase = 0) {
+    go(); level = l; music(true);
+    void prepare(l);
+    if (action(l) && onWay) return tcard({ at: 'story', mode: mode === 'mouse' ? 'keys' : mode, hand: hand(), go: () => void play(l, phase), back: () => (mode === 'demo' ? title() : map()), auto: mode === 'demo' ? 8000 : mode === 'camera' ? 16000 : undefined });
+    if (action(l)) return card({ at: 'story', mode: mode === 'mouse' ? 'keys' : mode, hand: hand(), go: () => void play(l, phase), back: () => (mode === 'demo' ? title() : map()), auto: mode === 'demo' ? 8000 : mode === 'camera' ? 16000 : undefined });
+    show({ at: 'story', level: l, mode, hand: hand(), ...(mode === 'mouse' && { setHand }), go: () => void play(l, phase), back: () => (mode === 'demo' ? title() : map()), auto: mode === 'demo' ? 8000 : mode === 'camera' ? 16000 : undefined });
+  }
+
+  // ───────────────────────── the camera
+  async function camera() {
+    const live = go();
+    cam?.stop();
+    const c = cam = new ActCamera();
+    c.onProgress = (k) => { if (live()) screens.progress(k); };
+    c.onLost = (code) => { if (cam === c) trouble(code); };
+    show({ at: 'message', title: () => t('start.title'), text: () => t('start.sub'), bar: true, back: title });
+    try { await c.start(); } catch (e) { if (live()) { console.warn('camera', e); trouble(errorCode(e)); } return; }
+    if (!live()) return;
+    if (c.ready) enter(); else await colours(false);
+  }
+  /** The camera stops a fight in the middle: afterwards the same level goes on from its checkpoint. */
+  function keep() {
+    const v = (onStage() ?? g).view; if (!v || wanted) return;
+    if (v.state !== 'won') { wanted = level; from = 'part' in v ? v.part : v.phase; kept = true; }
+    else if ('part' in v) { wanted = level; from = 0; onWay = false; kept = true; } // the giant is behind him
+  }
+  function trouble(code: ErrorCode) {
+    keep();
+    go(); cam?.stop(); cam = null;
+    show({ at: 'message', title: () => t(`err.${code}`), text: () => t(`err.${code}.do`), main: { label: () => t('err.retry'), go: () => void camera() }, back: title });
+  }
+  async function colours(force: boolean) {
+    const live = go(), c = cam;
+    if (!c?.sword.source) return title();
+    hide();
+    c.stand();
+    const v = calibrateView(root, c.sword, force);
+    screens.onIdleEsc = v.back;
+    const ok = await v.done;
+    if (!live()) return;
+    if (ok || (c.ready && wanted)) enter(); else if (c.ready) map(); else title();
+  }
+
+  // ───────────────────────── the fight
+  async function play(l: Level, phase = 0) {
+    const live = go(); level = l;
+    let shown = false;
+    const wait = setTimeout(() => {
+      if (!live()) return;
+      shown = true; show({ at: 'message', title: say('Pregătim arena…', 'Getting the arena ready…'), bar: true, back: mode === 'demo' ? title : map });
+    }, 250);
+    hide();
+    const ok = await prepare(l, (k) => { if (shown && live()) screens.progress(k); });
+    clearTimeout(wait);
+    if (!ok || !live()) return;
+    hide();
+    if (action(l)) return void brawl(l, phase, live);
+    const sword = cam?.sword;
+    const input = mode === 'demo' ? demoBot(l) : mode === 'camera' && sword ? sword : new MouseInput({ clientToPlane: g.stage.clientToPlane, hand: hand() });
+    if (input !== sword) { await input.start(); if (!live()) return input.stop(); stopInput = () => input.stop(); }
+    g.hud.hand = hand(); g.hud.camera = input === sword && sword ? camera2d(sword) : null;
+    g.begin({ input, hand: hand(), phase, camera: input === sword ? sword : undefined });
+    if (mode === 'demo') barFor(l);
+    screens.onIdleEsc = pause;
+    if (document.hidden) pause();
+  }
+  /** The action level. With the camera the player first finds his place; whoever has done that once goes on quickly. */
+  async function brawl(l: Level, phase: number, live: () => boolean) {
+    const way = onWay ? titanGame() : null, c = mode === 'camera' ? cam : null, name = q.get('skill') ?? '';
+    const skill = { good: GOOD, kid: KID, clumsy: CLUMSY }[name] ?? GOOD, seed = q.has('seed') ? Number(q.get('seed')) : undefined;
+    if (c && !(await place(c, live))) { if (live()) map(); return; }
+    if (!live()) return;
+    const input = c ?? (mode !== 'demo' ? new KeysInput() : way ? new TitanBot({ seed: seed ?? 4, skill: { good: TITAN_GOOD, kid: TITAN_KID, clumsy: TITAN_CLUMSY }[name] ?? TITAN_GOOD }) : new ActBot({ seed: seed ?? 4, skill }));
+    if (!c) { await input.start(); if (!live()) return input.stop(); stopInput = () => input.stop(); }
+    const o = { input, hand: hand(), seed: seed ?? (mode === 'demo' ? 4 : undefined), camera: c ?? undefined }, at = Math.min(2, phase) as 0 | 1 | 2;
+    g.audio.setMusic(null);
+    if (way) { way.audio.muted = g.audio.muted; way.begin({ ...o, part: at }); }
+    else { const a = actGame(); a.audio.muted = g.audio.muted; a.begin({ ...o, level: l, phase: at }); }
+    if (mode === 'demo') barFor(l);
+    screens.onIdleEsc = pause;
+    if (document.hidden) pause();
+  }
+  let placed = false, placing = false;
+  /** The outline: head to knees in the picture, standing still. False: back. */
+  async function place(c: ActCamera, live: () => boolean) {
+    const a = onStage() ?? actGame(); a.covered = placing = true; c.stand();
+    const v = stanceView(root, c, { hand: hand(), quick: placed }), idle = screens.onIdleEsc;
+    stopInput = screens.onIdleEsc = v.back;
+    const ok = await v.done;
+    placing = false;
+    if (!live()) return false;                                  // somebody else has the stage now
+    a.covered = false; stopInput = null; screens.onIdleEsc = idle; placed ||= ok;
+    return ok;
+  }
+  function goOn() {
+    hide();
+    if (!onStage()) return g.resume();
+    const mine = job, live = () => mine === job;
+    // Somebody has just been at the keyboard: the fight waits until the player is back in his place.
+    if (mode === 'camera' && cam) void place(cam, live).then((ok) => { if (live()) { if (ok) onStage()?.resume(); else pause(); } }); else onStage()!.resume();
+  }
+  const camera2d = (c: CameraInput) => ({ draw: c.drawPicture.bind(c), age: () => (c.last ? absNow() - c.last.capture : 0) });
+  g.hud.on = {
+    say: (who, text) => voice.say(who, text, getLang()), hush: () => voice.stop(),
+    blind: () => g.pause(), seen: () => { if (!shown()) g.resume(); }, colours: () => { keep(); void colours(true); },
+    silent: () => trouble('disconnected'),
+  };
+  function pause() {
+    if (!fighting() || shown() || placing) return;
+    (onStage() ?? g).pause();
+    show({
+      at: 'pause', resume: goOn, restart: () => void play(level), map, exit: title,
+    });
+  }
+  g.onPause = pause;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  // Another window is in front: the pointer is there, too.
+  addEventListener('blur', () => { if (mode === 'mouse') pause(); });
+  // No browser menu over a fight.
+  addEventListener('contextmenu', (e) => { if (fighting() && !shown()) e.preventDefault(); });
+
+  g.onEnd = (how, v) => {
+    music(true);
+    const auto = mode === 'demo' ? 9000 : mode === 'camera' ? 16000 : undefined, l = level, n = after(l);
+    if (how === 'lost') return show({ at: 'lost', level: l, auto, map, again: () => { hide(); g.audio.setMusic(l.id); g.retry(); } });
+    show({ at: 'won', level: l, stats: v.stats, next: n && (() => story(n)), again: () => void play(l), map, auto });
+  };
+
+  function ended(how: 'won' | 'lost', v: ActView) {
+    const auto = mode === 'demo' ? 9000 : mode === 'camera' ? 16000 : undefined, l = level, n = after(l);
+    if (how === 'lost') return card({ at: 'lost', phase: v.phase, auto, map, again: () => { hide(); act!.retry(); } });
+    card({ at: 'won', stats: v.stats, next: n && (() => story(n)), again: () => void play(l), map, auto });
+  }
+  /** The end of the way over the giant: the scorpion jumps out of its head, without another card in between. */
+  function arrived(how: 'won' | 'lost', v: TitanView) {
+    const auto = mode === 'demo' ? 7000 : mode === 'camera' ? 12000 : undefined, l = level;
+    if (how === 'lost') return tcard({ at: 'lost', part: v.part, auto, map, again: () => { hide(); titan!.retry(); } });
+    tcard({ at: 'won', stats: v.stats, next: scorpion, again: () => void play(l), map, auto });
+  }
+
+  // ───────────────────────── tests, and the way in
+  const fps = () => { const f = (onStage() ?? g).frames.slice(-120), s = f.reduce((a, b) => a + b, 0); return s ? Math.round(1000 * f.length / s) : 0; };
+  Object.defineProperty(window, '__joc', { value: {
+    get view() { return (onStage() ?? g).view; }, get screen() { return shown(); }, get events() { return (onStage() ?? g).events; }, get fps() { return fps(); }, get info() { return (onStage() ?? g).info(); }, get frames() { return (onStage() ?? g).frames; }, get mode() { return mode; }, get audio() { return (onStage() ?? g).audio; }, /** camera and body reader, for the simulated player */ get camera() { return cam; },
+  } });
+
+  const asked = q.get('mode');
+  if (asked !== 'demo' && asked !== 'mouse' && asked !== 'camera') return title();
+  mode = asked;
+  if (mode !== 'camera') enter(); else if (direct) void camera(); else choose('camera');
+}

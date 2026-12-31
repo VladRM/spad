@@ -1,0 +1,46 @@
+/* The road (docs/DRUM.md). Plates, words, buttons: src/ui/kit.css; hint, praise, bubble, titles, cards: src/garzi/ui/garzi-ui.css; hearts, pause: src/joc/ui/joc.css. Here is only what the road has more.
+   --u is 1% of a 16:9 screen. Moves only with transform, scale, translate, rotate and opacity. */
+:where([class^=dr-], [class^=dr-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+.dr-hud [data-kind=thief] { --mid: #8e3a86; }
+.dr-film { display: block; width: 100%; aspect-ratio: 1; } .dr-town { display: block; width: 100%; aspect-ratio: 1200 / 290; }
+
+/* ───────────── hearts, only in an arena */
+.dr-hearts { translate: 0 calc(var(--u) * -8); opacity: 0; transition: translate .3s ease-in, opacity .3s; } .dr-hearts.on { translate: 0 0; opacity: 1; transition: translate .42s var(--spring), opacity .15s; }
+
+/* ───────────── the sword that fills with light; numbers as in hud.ts: 38 wide, blade from 7.6, 29.6 long, middle at 4.4 */
+.dr-sword { position: absolute; left: calc(50% - var(--u) * 19); top: calc(var(--u) * .7); width: calc(var(--u) * 38); height: calc(var(--u) * 7.4); transform-origin: 50% 50%; }
+.dr-sword > .dr-hilt { position: absolute; inset: 0; filter: drop-shadow(0 calc(var(--u) * .25) calc(var(--u) * .4) #0009); }
+.dr-blade { position: absolute; left: calc(var(--u) * 7.8); top: calc(var(--u) * 2.35); width: calc(var(--u) * 28.9); height: calc(var(--u) * 2.7); overflow: hidden; clip-path: polygon(0 0, 90.500% 0, 100% 50%, 90.500% 100%, 0 100%); background: linear-gradient(#1a2250, #0b1030 60%, #202a63); }
+.dr-fill { position: absolute; inset: 0; transform: translate3d(-100%, 0, 0); background: linear-gradient(#f2ffff 0, #a9f7ff 22%, var(--light) 48%, #2fb2e4 100%); }
+.dr-fill > u { position: absolute; right: 0; top: 0; bottom: 0; width: calc(var(--u) * 2.4); background: linear-gradient(90deg, #fff0, #fff 80%); }
+.dr-blade::after { content: ""; position: absolute; left: 0; right: 4%; top: 46%; height: 9%; background: #ffffff59; }
+.dr-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 24%; opacity: 0; translate: -120% 0; background: linear-gradient(100deg, #fff0 10%, #fff 50%, #fff0 90%); }
+.dr-glow { position: absolute; left: calc(var(--u) * 5); right: calc(var(--u) * -2.5); top: calc(var(--u) * -1.4); bottom: calc(var(--u) * -1.4); opacity: 0; background: radial-gradient(closest-side, #8ff4ffb0, #58dcf55c 55%, #58dcf500); }
+.dr-sword > b { position: absolute; left: 50%; top: calc(var(--u) * 7.8); translate: -50% 0; font-size: calc(var(--u) * 3.6); color: var(--light); opacity: 0; scale: .6; transition: opacity .15s, scale .2s var(--spring); } .dr-sword.word > b { opacity: 1; scale: 1; }
+
+/* ───────────── the big word */
+.dr-hud > .gz-hint[data-move=strike] > b, .dr-hud > .gz-hint[data-move=down] > b { font-size: calc(var(--u) * 7); line-height: 1; }
+.dr-hud > .gz-hint[data-move=special] > b { font-size: calc(var(--u) * 4.1); }
+.dr-hud > div.gz-praise:is([data-kind=thief], [data-kind=chain]) { font-size: calc(var(--u) * 3.1); } .dr-hud > div.gz-praise[data-kind=free] { font-size: calc(var(--u) * 3); } .dr-hud > div.gz-praise[data-kind=beaten] { font-size: calc(var(--u) * 2.9); color: #fff; } .dr-hud > div.gz-praise[data-kind=won] { font-size: calc(var(--u) * 3.8); }
+
+.dr-hud > div.gz-praise:is([data-kind=free], [data-kind=beaten]) { right: calc(var(--u) * 1.8); translate: 0 0; } .dr-hud.flip > div.gz-praise:is([data-kind=free], [data-kind=beaten]) { right: auto; left: calc(var(--u) * 1.8); }
+
+/* ───────────── titles: light for the pieces of the road, gold for who stands in the way */
+.dr-hud .gz-title[data-at=part] b { color: #fff; } .dr-hud .gz-title > .gz-heads > .dr-pic { width: calc(var(--u) * 8.6); } .dr-hud .gz-title.two > .gz-heads > .dr-pic { width: calc(var(--u) * 7.4); } .dr-hud .gz-title.on .dr-pic { transition: scale .34s .08s var(--spring), rotate .34s .08s var(--spring); } .dr-hud .gz-title:not(.on) .dr-pic { scale: .4; rotate: -24deg; }
+
+/* ───────────── cards */
+.dr-story .k-tiles { gap: .7em; } .dr-story .k-tile { width: 9.4em; padding: .35em .35em .7em; gap: .45em; align-content: start; } .dr-film { border-radius: .5em; corner-shape: bevel; background: radial-gradient(90% 60% at 50% 82%, #4a5cae80, #0b103070); }
+.dr-story .k-tile > b { display: grid; place-items: center; min-height: 2.3em; font-size: 1.12em; line-height: 1.08; font-weight: 800; color: #ffdc8c; } .dr-story .lit > b { color: #d9fbff; } .dr-story .gz-keys { margin-top: 0; }
+.dr-story .k-lead { max-width: 34em; text-wrap: balance; }
+.gz-lost .dr-here { display: grid; place-items: center; width: 5.6em; color: var(--light); } .dr-here > .k-icon { width: 2.6em; }
+.dr-won > .dr-town { width: 53em; border: .14em solid var(--edge-hi); border-radius: 1.1em; corner-shape: bevel; box-shadow: 0 .3em 0 #070b22, 0 1em 2.6em #0009; }
+.k-scene.dr-won { gap: .95em; } .dr-won .k-tile { width: 15em; padding: .55em .6em .75em; gap: .3em; } .dr-won .k-tile[data-id=light] { width: 23.5em; } .dr-won .gz-fact { height: 4.2em; gap: .5em; } .dr-won .gz-fact b { font-size: 2.5em; white-space: nowrap; } .dr-won [data-id=light] .gz-fact b { font-size: 2.15em; } .dr-won .gz-fact .gz-move { width: 4.6em; } .dr-won .gz-fact .j-heart { width: 3.9em; height: 3.6em; } .dr-won .gz-fact .j-helper { width: 4.6em; }
+.dr-lamps { display: flex; gap: .1em; } .dr-lamp { position: relative; display: block; width: 2.2em; aspect-ratio: 40 / 62; } .dr-lamp > span { position: absolute; inset: 0; } .dr-lamp > .dr-lit { clip-path: inset(calc(100% - 100% * var(--k)) -20% 0 -20%); filter: drop-shadow(0 0 .3em #58dcf5); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .full > .dr-glow { animation: dr-beat .7s ease-in-out infinite alternate; } @keyframes dr-beat { from { scale: .94; } to { scale: 1.07 1.25; } }
+  .full .dr-shine { animation: dr-shine 1.9s ease-in-out infinite; } @keyframes dr-shine { 0% { translate: -120% 0; opacity: .95; } 55%, 100% { translate: 460% 0; opacity: .95; } }
+  .dr-lamp > .dr-lit { animation: dr-fill .45s ease-out backwards; animation-delay: calc(.5s + var(--i) * .22s); } @keyframes dr-fill { from { clip-path: inset(100% -20% 0 -20%); } }
+  .on .dr-prop { animation: dr-prop .18s linear infinite alternate; transform-origin: 32px 7px; } @keyframes dr-prop { to { scale: .35 1; } }
+  .on .dr-zap { animation: dr-zap .32s steps(2) infinite; } @keyframes dr-zap { 50% { opacity: .45; } }
+}

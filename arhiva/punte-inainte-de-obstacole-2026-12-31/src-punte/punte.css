@@ -1,0 +1,30 @@
+/* The way to the gate (docs/PUNTE.md). Plates and buttons: src/ui/kit.css; ribbon, bubble, cards: src/garzi/ui/garzi-ui.css; bronze: src/pod/ui/drum-ui.css, src/pod/pod.css. Here is only what this road has more. --u is 1% of a 16:9 screen. */
+:where([class^=pt-], [class^=pt-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=pt-] svg { display: block; width: 100%; height: 100%; overflow: visible; } .pt-sign, .mn-face, .pt-pearl { display: block; aspect-ratio: 1; } .mn-face svg { display: block; width: 100%; height: 100%; } .pt-sign { border-radius: 50%; background: radial-gradient(circle at 50% 35%, #4a3272, #1d1230); box-shadow: 0 0 0 .14em #1c1526, 0 0 0 .26em #c98a35; overflow: hidden; } .pt-sign > canvas { position: static; display: block; width: 100%; height: 100%; }
+.pt-hud .pt-hearts { left: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); } .pt-hud .pt-hearts > .j-heart { width: calc(var(--u) * 3.5); height: calc(var(--u) * 3.2); }
+.pt-hud.gz-hud > .j-pausebtn.j-pausebtn { right: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); }
+
+/* how far */
+.pt-way { position: absolute; left: 50%; top: calc(var(--u) * 1.5); translate: -50% 0; width: calc(var(--u) * 24); height: calc(var(--u) * .7); border-radius: 9em; background: #2c1c44d0; box-shadow: 0 0 0 calc(var(--u) * .14) #1c1526cc, 0 0 0 calc(var(--u) * .26) #c98a35; overflow: hidden; transition: opacity .3s; } .pt-way > i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(90deg, #ffb648, #fff1c0); }
+
+/* what the crab says */
+.pt-hud .gz-say { --mid: #6b3fa0; } .pt-hud .gz-say > .k-said { font-size: calc(var(--u) * 1.8); max-width: calc(var(--u) * 21); }
+.pt-line { position: absolute; left: 50%; top: calc(var(--u) * 1.2); translate: -50% 0; width: max-content; max-width: calc(var(--u) * 42); display: flex; align-items: center; gap: calc(var(--u) * .8); padding: calc(var(--u) * .45) calc(var(--u) * 1.3) calc(var(--u) * .5) calc(var(--u) * .7); font-size: calc(var(--u) * 1.75); line-height: 1.16; font-weight: 700; color: #f2fdff;
+  background: var(--glass); border: calc(var(--u) * .18) solid var(--bronze); border-radius: calc(var(--u) * 1.6); box-shadow: 0 0 0 calc(var(--u) * .14) var(--rim), 0 calc(var(--u) * .3) calc(var(--u) * .9) #0008; opacity: 0; scale: .94; transition: opacity .14s, scale .18s var(--spring); } .pt-line.on { opacity: 1; scale: 1; } .pt-line > .mn-face { flex: none; width: calc(var(--u) * 3); }
+.pt-hud.dr-hud .gz-title > .gz-heads > :is(.pt-sign, .mn-face, .pt-pearl) { width: calc(var(--u) * 4.8); } .pt-hud.dr-hud .gz-title b.dr-letter { font-size: calc(var(--u) * 2.5); } .pt-hud.dr-hud .gz-title > div > span { font-size: calc(var(--u) * 1.45); }
+
+/* cards and the menu */
+.pt-moves { display: grid; gap: .5em; justify-items: center; } .pt-moves > ul { display: flex; justify-content: center; gap: .9em; list-style: none; } .pt-moves li { display: grid; justify-items: center; align-content: start; gap: .3em; width: 8.4em; text-align: center; line-height: 1.12; } .pt-moves .pt-sign { width: 5em; } .pt-moves b { font-size: .98em; font-weight: 800; color: #d9fbff; text-wrap: balance; min-height: 1.5em; display: grid; place-items: center; } .pt-moves li > p { display: flex; gap: .25em; font-size: .82em; } .pt-moves span:not(.pt-sign), .pt-free { font-size: .9em; font-weight: 600; color: var(--soft); }
+.pt-story.k-scene { gap: .95em; } .pt-story > .k-lead { max-width: 38em; } .pt-tale, .pt-faces, .pt-stars { display: flex; align-items: center; justify-content: center; gap: .8em; } .pt-tale > * { width: 5em; } .pt-tale > .pt-pearl { width: 2.6em; } .pt-tale > .mn-face { width: 6.4em; } .pt-faces > * { width: 5.6em; } .pt-stars > .j-star { width: 5.4em; height: 5.4em; }
+.pt-won .gz-fact > :is(.mn-face, .pt-sign, .pt-pearl) { flex: none; width: 3.2em; } .pt-won .k-tile { width: 15.5em; } .pt-won .gz-fact b { font-size: 1.55em; white-space: nowrap; }
+.pt-note { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 1.1em; padding: 2em; text-align: center; font-size: clamp(12px, calc(var(--u) * 1.5), 36px); background: radial-gradient(90% 80% at 50% 48%, #3a215080, #150c24d0); } .pt-note > .k-lead { max-width: 40em; margin: 0; } .pt-note > .k-row { align-items: center; } .pt-note > .k-row .k-lead { font-size: 1.05em; margin: 0; } .pt-note .k-bar { width: 22em; } .pt-note > .pt-moves { padding: .9em 1em .8em; border-radius: 1em; background: #1d1230a8; border: .1em solid #c98a3580; } .pt-note .k-btn:not(.k-gold, .k-plain) { border-color: #c98a35; }
+/* five hearts beside their words */
+.pt-faces ~ .k-tiles .gz-hearts { margin-right: 1.4em; } .pt-faces ~ .k-tiles .gz-hearts .j-heart { width: 2em; height: 1.85em; }
+
+/* the words stay on the screen, in both languages */
+.pt-hud > .gz-hint > b.k-shout { font-size: calc(var(--u) * 5 * var(--g-size, 1)); line-height: 1.3; }
+.pt-hud > .gz-hint[data-move=slash] > b.k-shout { font-size: calc(var(--u) * 3.7 * var(--g-size, 1)); }
+.pt-moves kbd { min-width: 1.7em; padding: .1em .4em; border: .1em solid #c98a35; border-radius: .35em; background: #1d1230; color: #f2fdff; font: 800 1.15em/1.35 var(--font); }
+
+/* the epic leap in the row of moves */
+.pt-moves li.big { width: 11em; } .pt-moves li.big b { color: #ffe3a0; } .pt-moves li.big .pt-sign { box-shadow: 0 0 0 .14em #1c1526, 0 0 0 .3em #ffc02c, 0 0 1.4em #ffc02c80; }

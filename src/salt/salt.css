@@ -1,0 +1,2 @@
+.st-read { position: absolute; left: 50%; bottom: calc(var(--u) * 1.6); translate: -50% 0; margin: 0; max-width: 84vw; padding: .45em 1em; border-radius: 1em; background: #0b0f2eb0; color: #dffcff; font: 600 clamp(11px, calc(var(--u) * 1.25), 24px)/1.35 var(--font); text-align: center; opacity: 0; transition: opacity .3s; } .st-read.on { opacity: .85; }
+.st-log { margin: 0; padding: .8em 1.4em .8em 2.6em; border-radius: 1em; background: #0b0f2ec0; color: #e9fbff; font: 600 1.05em/1.6 var(--font); text-align: left; max-width: 62em; }

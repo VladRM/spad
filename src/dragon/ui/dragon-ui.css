@@ -1,0 +1,43 @@
+/* The game of ball (docs/DRAGON.md). Plates, words and buttons are in src/ui/kit.css, hearts, pause button and stop plate in src/joc/ui/joc.css, the cards' look in src/garzi/ui/garzi-ui.css.
+   --u is 1% of a 16:9 screen. */
+:where([class^=dg-], [class^=dg-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=dg-] svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dg-hud { overflow: hidden; } .dg-hud > .j-pausebtn.j-pausebtn { width: max(min(44px, 5.5vw), calc(var(--u) * 4.2)); font-size: calc(var(--u) * 1.6) !important; }
+
+/* the suns set free, and whose they were */
+.dg-sky { position: absolute; top: calc(var(--u) * .9); left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--u) * .15); }
+.dg-suns { display: flex; gap: calc(var(--u) * min(.45, 10 / var(--n, 1))); height: calc(var(--u) * 2.9); align-items: flex-start; }
+.dg-suns > i { width: calc(var(--u) * min(1.35, 30 / var(--n, 1))); aspect-ratio: 1; border-radius: 50%; translate: 0 calc(var(--y) * var(--u) * 1.5); background: #0b1030b0; border: calc(var(--u) * .16) solid #c9d6ff99; }
+.dg-suns > i.on { border-color: #fff6cf; background: radial-gradient(circle at 42% 38%, #fff 15%, #ffe08a 45%, var(--gold) 80%); box-shadow: 0 0 calc(var(--u) * .9) calc(var(--u) * .2) #ffc02ca0; }
+.dg-sky > b { font-size: calc(var(--u) * 1.5); color: var(--gold); -webkit-text-stroke-width: .28em; opacity: .9; }
+.dg-rally { position: absolute; left: calc(var(--u) * 2.2); top: calc(var(--u) * 6); font-size: calc(var(--u) * 2.1); color: var(--light); opacity: 0; transition: opacity .2s; transform-origin: 0 50%; } .dg-rally.on { opacity: .95; }
+
+/* one word, beside the hero; the box is a point, the word sits around it */
+.dg-hint { position: absolute; left: 0; top: 0; width: 0; height: 0; display: grid; place-content: center; justify-items: center; opacity: 0; visibility: hidden; }
+.dg-hint.on { opacity: var(--g-alpha, 1); visibility: visible; }
+.dg-hint > b { font-size: calc(var(--u) * 5 * var(--g-size, 1)); line-height: 1; color: var(--gold); -webkit-text-stroke-width: .15em; text-shadow: 0 .06em 0 var(--ink); }
+.dg-hint:is([data-move=strike], [data-move=raise]) > b { color: var(--light); }
+
+div.dg-praise { position: absolute; right: calc(var(--u) * 16); top: 58%; font-size: calc(var(--u) * 2.8); color: var(--light); opacity: 0; transition: opacity .12s; } div.dg-praise.on { opacity: 1; transition: none; }
+div.dg-praise[data-kind=won] { color: var(--gold); }
+
+.dg-title { position: absolute; left: calc(var(--u) * 2.2); bottom: calc(var(--u) * 7); display: grid; justify-items: start; opacity: 0; translate: -10% 0; transition: opacity .2s, translate .2s; } .dg-title.on { opacity: 1; translate: 0 0; }
+.dg-title small { font: 700 calc(var(--u) * 1.6)/1.2 var(--font); color: var(--light); text-shadow: 0 .08em .2em #000c; } .dg-title b { font-size: calc(var(--u) * 3.4); color: var(--gold); }
+
+/* subtitles */
+.dg-say { position: absolute; left: calc(var(--u) * 2.2); bottom: calc(var(--u) * 1.4); width: max-content; max-width: calc(var(--u) * 34); opacity: 0; transition: opacity .15s; } .dg-say.on { opacity: 1; }
+.dg-say > .k-said { font-size: calc(var(--u) * 1.9); text-align: center; color: #fff; background: #0b1030d0; border: calc(var(--u) * .14) solid #c9d6ff66; padding: .25em .8em .35em; box-shadow: none; }
+.dg-say[data-who=enemy] > .k-said { color: #ffe08a; }
+
+.dg-harm { position: absolute; inset: 0; opacity: 0; background: radial-gradient(75% 75% at 50% 50%, #e2323a00 55%, #e2323a8c 100%); }
+
+/* ───────────── cards */
+.k-scene.dg-story { gap: .7em; } .dg-thing { display: block; width: 3.4em; aspect-ratio: 1; flex: none; }
+.dg-story .dg-sun { display: flex; align-items: center; justify-content: center; gap: 1.2em; padding: .4em 1.6em; text-align: left; } .dg-sun b { font: italic 900 1.5em/1.2 var(--font); color: #fff; } .dg-sun .dg-thing { width: 4.6em; } .dg-sun .gz-move { width: 6.4em; } .dg-sun .gz-keys { justify-content: flex-start; }
+.dg-rule { font: italic 900 1.5em/1.2 var(--font); color: var(--gold); margin-top: .1em; }
+.dg-story .k-tiles { gap: .7em; } .dg-story .k-tiles .k-tile { width: 12.4em; padding: .4em .4em .6em; gap: .15em; }
+.dg-pair { display: flex; align-items: center; justify-content: center; gap: .2em; } .dg-pair .gz-move { width: 6.6em; }
+.gz-lost .dg-heads > * { width: 6em; height: 5.6em; } .gz-lost .dg-heads { gap: 1em; align-items: center; }
+.gz-lost .gz-hearts .dg-thing { width: 2em; margin-right: -.1em; }
+.gz-fact .dg-thing { width: 4.2em; }
+@media (prefers-reduced-motion: no-preference) { .dg-hud .j-heart.last { animation: gz-beat .55s ease-in-out infinite alternate; } }

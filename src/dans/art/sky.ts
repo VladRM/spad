@@ -1,0 +1,49 @@
+/** Round the bridge: the sky picture of the hill on a drum, which grows dark from part to part, moon and stars, a sea of clouds, the old city with its waterfalls and the windmills (arena_hill.glb), whose windows light up when the bridge is free. */
+import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MirroredRepeatWrapping, PlaneGeometry, ShaderMaterial, SRGBColorSpace, TextureLoader, type Object3D } from 'three';
+import { loadModel, srgb } from '../../comun/load.ts';
+import { air, dice } from './look.ts';
+
+const SKY = { deg: 100, horizon: 0.536, r: 190, eye: 3 };
+/** The hour, the silence: what everything far away does to its colour. */
+const HOUR = 'uniform float uNight, uHush; vec3 hour(vec3 c) { float l = dot(c, vec3(.3, .5, .2)); vec3 n = mix(vec3(l), c, .35) * vec3(.20, .27, .62) + vec3(.004, .008, .03); c = mix(c, n, uNight); return mix(c, vec3(l) * vec3(.09, .25, .66) + vec3(.004, .012, .045), uHush * .95); }\n';
+const U = { uNight: air.night, uHush: air.hush, uT: air.time };
+export interface Sky { root: Group; update(t: number, x: number, z: number, lights: number): void }
+export async function makeSky(): Promise<Sky> {
+  const root = new Group(), far = new Group(), rnd = dice(41), [model, pic] = await Promise.all([loadModel('arena_hill'), new TextureLoader().loadAsync(`${import.meta.env.BASE_URL}img/joc/sky_hill.webp`)]);
+  pic.colorSpace = SRGBColorSpace; pic.wrapS = MirroredRepeatWrapping; pic.wrapT = ClampToEdgeWrapping; pic.anisotropy = 4;
+  const H = SKY.r * SKY.deg * Math.PI / 180 * 2 / 3, sky = new Mesh(new CylinderGeometry(SKY.r, SKY.r, H, 48, 1, true), new ShaderMaterial({ side: BackSide, depthWrite: false, uniforms: { ...U, map: { value: pic } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform float uT; ${HOUR}
+      float h1(vec2 p) { p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 91.7); }
+      void main() { vec2 w = vec2((.5 - vUv.x) * ${(360 / SKY.deg).toFixed(4)} + .5, vUv.y); float h = ${SKY.horizon}, up = smoothstep(h + .04, .85, w.y); vec2 q = w; w.x += up * .014 * sin(uT * .045 + w.y * 6.); w.y += up * .004 * sin(uT * .2 + w.x * 9.);
+        vec3 haze = vec3(.545, .222, .292), c = texture2D(map, w).rgb; c = mix(c, haze, .75 * exp(-pow((q.y - h + .012) / .022, 2.))); c = mix(c, haze * .8, smoothstep(h - .05, h - .3, q.y)); c *= mix(vec3(1.), vec3(.86, .72, 1.05), smoothstep(h + .1, .95, q.y)); c = hour(c);
+        vec2 g = floor(vec2(q.x * 260., q.y * 330.)), f = fract(vec2(q.x * 260., q.y * 330.)) - .5; float s = step(.985, h1(g)) * smoothstep(.32, .05, length(f)) * (.6 + .4 * sin(uT * 2. + g.x)); c += vec3(.8, .9, 1.) * s * smoothstep(h + .1, h + .3, q.y) * smoothstep(.35, .9, uNight) * (1. - uHush * .5);
+        vec2 m = (q - vec2(.64, .775)) * vec2(1.5, 1.); float d = length(m), disc = smoothstep(.034, .031, d); vec3 moon = vec3(.92, .93, .86) * (.86 + .14 * sin(q.x * 190.) * sin(q.y * 170.)); c = mix(c, moon, disc * smoothstep(.45, .85, max(uNight, uHush))); c += vec3(.35, .45, .7) * exp(-d * 13.) * .7 * smoothstep(.45, 1., max(uNight, uHush * .8));
+        gl_FragColor = vec4(c, 1.);
+        #include <colorspace_fragment>
+      }` })); sky.position.y = SKY.eye + H * (0.5 - SKY.horizon); sky.renderOrder = -10; sky.frustumCulled = false; root.add(sky);
+
+  // ── the city: its own painted light, sun from the right
+  const stone = new ShaderMaterial({ uniforms: U, vertexShader: 'attribute vec3 color; varying vec3 c, n; varying float y; void main() { c = color; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 c, n; varying float y; ${HOUR} void main() { vec3 q = c * (vec3(.42, .36, .60) + vec3(.16, .15, .20) * n.y + vec3(1.15, .68, .42) * smoothstep(.1, .95, dot(n, vec3(.86, .3, .42)))); q = mix(q, vec3(.545, .222, .292), .28 + .5 * smoothstep(3., -5., y)); gl_FragColor = vec4(hour(q), 1.);\n#include <colorspace_fragment>\n }` });
+  const lights = { value: 0 }, win = new ShaderMaterial({ uniforms: { ...U, uOn: lights }, vertexShader: 'varying float k; void main() { k = fract(floor(position.x * 1.7) * .37 + floor(position.y * 1.3) * .61); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float k; uniform float uOn, uHush; void main() { float on = smoothstep(k * .8, k * .8 + .2, uOn) * (1. - uHush); gl_FragColor = vec4(mix(vec3(.13, .10, .20), vec3(1., .72, .3) * 1.25, on), 1.);\n#include <colorspace_fragment>\n }' });
+  for (const [name, m] of [['city', stone], ['windows', win], ['sails', stone]] as const) { const o = model.part(name); o.traverse((x: Object3D) => { if ((x as Mesh).isMesh) { (x as Mesh).material = m; x.castShadow = x.receiveShadow = false; } }); far.add(o); }
+  const sails: Object3D[] = []; { const o = model.part('sails'), mill = (x: number, y: number, z: number, k: number, a: number) => { const m = o.clone(true); m.visible = true; m.position.set(x, y, z); m.scale.setScalar(k); m.rotation.z = a; far.add(m); sails.push(m); }; o.visible = false; mill(27.5, 11.6, -47.5, 1.25, 0.3); mill(37.5, 9.4, -49, 0.95, 1); }
+  // two towers for the sails, on the hill at the right
+  { const p: number[] = [], n: number[] = [], c: number[] = [], tone = srgb('#d8c4b0'), roof = srgb('#8a5a68'); for (const [x, y, z, k] of [[27.5, 11.6, -48.4, 1.25], [37.5, 9.4, -49.8, 0.95]]) for (const [y0, y1, r0, r1, col] of [[y - 11 * k, y + 0.6 * k, 2.1 * k, 1.35 * k, tone], [y + 0.6 * k, y + 2.3 * k, 1.65 * k, 0.05, roof]] as const) for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832, q = [[a, r0, y0], [b, r0, y0], [b, r1, y1], [a, r0, y0], [b, r1, y1], [a, r1, y1]]; for (const [g, r, h] of q) { p.push(x + Math.sin(g) * r, h, z + Math.cos(g) * r); n.push(Math.sin((a + b) / 2), 0.2, Math.cos((a + b) / 2)); c.push(col.r, col.g, col.b); } } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(n), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(c), 3)); far.add(new Mesh(g, stone)); }
+  far.position.set(0, -1, -30); root.add(far);
+
+  // ── the sea of clouds under the bridge
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d')!; for (let i = 0; i < 34; i++) { const x = 45 + rnd() * 166, r = 18 + rnd() * 26, y = 80 - rnd() * 34 * (1 - Math.abs(x - 128) / 110), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.45)'); g.addColorStop(0.45, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  const puff = new CanvasTexture(cv), at: [number, number, number, number, number, string][] = []; for (let i = 0; i < 26; i++) { const e = i % 2 ? 1 : -1, z = -78 + i * 3.4; at.push([e * (11 + rnd() * 22), -4.5 - rnd() * 3 + (z < -45 ? 2.5 : 0), z, 20 + rnd() * 12, (0.12 + rnd() * 0.16) * e, ['#D9A0AC', '#D596A4', '#E3A3A0', '#C48A9F', '#B585A6'][i % 5]]); } at.sort((a, b) => a[2] - b[2]);
+  const clouds = new InstancedMesh(new PlaneGeometry(1, 0.5), new ShaderMaterial({ uniforms: { ...U, map: { value: puff } }, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vUv; varying vec3 c; void main() { vUv = uv; c = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vUv; varying vec3 c; uniform sampler2D map; ${HOUR} void main() { float a = texture2D(map, vUv).a; gl_FragColor = vec4(hour(c * (.62 + .42 * vUv.y)), a * .9);\n#include <colorspace_fragment>\n }` }), at.length);
+  clouds.instanceColor = new InstancedBufferAttribute(new Float32Array(at.flatMap((q) => srgb(q[5]).toArray())), 3); clouds.frustumCulled = false; clouds.renderOrder = 1; root.add(clouds);
+  // ── waterfalls of the city
+  const falls: [number, number, number, number, number][] = [[-27.6, 4.3, -46, 2.6, 9], [-33.4, 4.3, -46.2, 1.4, 8], [-19.4, 1.3, -45.2, 1.5, 6], [27.4, 5.3, -56.2, 1.5, 8]], fp: number[] = [], fu: number[] = []; for (const [x, y, z, w, h] of falls) for (const [a, b] of [[-0.5, 1], [0.5, 1], [0.5, 0], [-0.5, 1], [0.5, 0], [-0.5, 0]]) { fp.push(x + a * w, y - b * h, z); fu.push(a + 0.5, b); }
+  const fg = new BufferGeometry(); fg.setAttribute('position', new BufferAttribute(new Float32Array(fp), 3)); fg.setAttribute('uv', new BufferAttribute(new Float32Array(fu), 2)); far.add(new Mesh(fg, new ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 q; uniform float uT; ${HOUR} void main() { float s = .5 + .5 * sin(q.x * 40. + sin(q.y * 9. - uT * 3.)), a = (.35 + .3 * s) * smoothstep(0., .25, q.x) * smoothstep(1., .75, q.x) * smoothstep(1., .4, q.y); gl_FragColor = vec4(hour(vec3(.7, .8, .95)) * a, 1.); }` })));
+  const M = new Matrix4();
+  return { root, update(t, x, z, on) {
+    sky.position.x = x; sky.position.z = z; lights.value = on; sails.forEach((s, i) => { s.rotation.z = -t * (0.35 + on * 0.5) * (i ? 1.2 : 1) + i; });
+    at.forEach(([cx, y, cz, w, v], i) => { const q = cx + Math.sin(t * 0.05 * (1 + i % 3) + i) * 3 + v * 4 * Math.sin(t * 0.03 + i); M.makeScale(w, w * 0.8, 1).setPosition(q, y + 0.2 * Math.sin(t * 0.25 + i), cz); clouds.setMatrixAt(i, M); }); clouds.instanceMatrix.needsUpdate = true;
+  } };
+}

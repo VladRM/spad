@@ -1,0 +1,70 @@
+/* The flight (docs/ZBOR.md). Plates and buttons: src/ui/kit.css; ribbon, bubble, cards: src/garzi/ui/garzi-ui.css; the sword and the bronze: src/pod/ui/drum-ui.css, src/pod/pod.css. Here is only what the flight has more, or elsewhere.
+   --u is 1% of a 16:9 screen. Moves only with transform, scale, translate, rotate and opacity. The middle and the lower middle of the picture stay free. */
+:where([class^=zb-], [class^=zb-] *) { box-sizing: border-box; margin: 0; padding: 0; }
+[class^=zb-] svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.zb-head, .zb-sign { display: block; aspect-ratio: 1; }
+
+/* ───────────── top left: hearts, and the friends who fly along */
+.zb-hud .zb-hearts { left: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); } .zb-hud .zb-hearts > .j-heart { width: calc(var(--u) * 3.5); height: calc(var(--u) * 3.2); }
+.zb-flock { position: absolute; left: calc(var(--u) * 1.5); top: calc(var(--u) * 5.1); display: flex; gap: calc(var(--u) * .28); filter: drop-shadow(0 calc(var(--u) * .15) calc(var(--u) * .25) #0009); }
+.zb-flock > span { position: relative; width: calc(var(--u) * 2.75); aspect-ratio: 1; } .zb-flock .zb-head { position: absolute; inset: 0; opacity: 0; transition: opacity .15s; } .zb-flock .zb-empty { inset: 8%; }
+.zb-flock [data-skin=""] > .zb-empty, .zb-flock [data-skin="0"] > .zb-s0, .zb-flock [data-skin="1"] > .zb-s1 { opacity: 1; }
+
+/* ───────────── top right: the sword, the four chains of the net; beside pause stands the full screen button (src/ui/full.css), --out = room for both */
+.zb-hud { --out: calc(var(--u) * 3.8 + 2 * max(44px, var(--u) * 4.2)); }
+.zb-hud.dr-hud .dr-sword { left: auto; right: var(--out); top: calc(var(--u) * 1.1); transform-origin: 100% 50%; }
+.zb-hud.gz-hud > .j-pausebtn.j-pausebtn { right: calc(var(--u) * 1.5); top: calc(var(--u) * 1.2); }
+.zb-chains { position: absolute; right: calc(var(--out) + var(--u) * 1.5); top: calc(var(--u) * 5.8); display: flex; gap: calc(var(--u) * .5); opacity: 0; translate: 0 calc(var(--u) * -1.5); transition: opacity .25s, translate .3s; } .zb-chains.on { opacity: 1; translate: 0 0; }
+.zb-chain { width: calc(var(--u) * 2.9); aspect-ratio: 1; filter: drop-shadow(0 calc(var(--u) * .15) calc(var(--u) * .25) #000a); } .zb-chain :is(.zb-c0, .zb-crack) { opacity: 0; }
+.zb-chain[data-hp="1"] .zb-crack { opacity: 1; } .zb-chain[data-hp="0"] { opacity: .6; } .zb-chain[data-hp="0"] .zb-c0 { opacity: 1; } .zb-chain[data-hp="0"] .zb-c1 { opacity: 0; }
+.zb-chain.hot { filter: drop-shadow(0 0 calc(var(--u) * .5) #ffb02c) drop-shadow(0 0 calc(var(--u) * .2) #ff8a2a); }
+
+/* ───────────── a move that is new: at the very edge, above the middle of the height */
+.zb-hint { position: absolute; left: calc(var(--u) * 1.4); top: calc(var(--u) * 20); width: calc(var(--u) * 17 * var(--g-size, 1)); display: grid; justify-items: center; gap: calc(var(--u) * .35); opacity: 0; visibility: hidden; } .zb-hint.right { left: auto; right: calc(var(--u) * 1.4); }
+.zb-hint.on { opacity: var(--g-alpha, 1); visibility: visible; }
+.zb-signs { position: relative; width: calc(var(--u) * 11.5 * var(--g-size, 1)); aspect-ratio: 1; filter: drop-shadow(0 calc(var(--u) * .25) calc(var(--u) * .4) #0009); } .zb-signs > .zb-sign { position: absolute; inset: 0; display: none; } .zb-signs > .zb-sign.on { display: block; }
+.zb-hint > b { font-size: calc(var(--u) * 3.7 * var(--g-size, 1)); color: #dffcff; -webkit-text-stroke-width: .2em; } .zb-hint.long > b { font-size: calc(var(--u) * 2.7 * var(--g-size, 1)); }
+.zb-hint > kbd, .zb-moves kbd { font: 800 1em/1 var(--font); color: #fff; white-space: pre; border: .1em solid #c98a35; border-radius: .4em; background: #0b1030e0; padding: .3em .55em .35em; } .zb-hint > kbd { font-size: calc(var(--u) * 1.25); }
+.zb-turn { rotate: var(--turn, 0deg); transform-origin: 60px 60px; }
+
+/* ───────────── chapter 3: the jaws round the sun. The ring stands where the sun is; at 16u it is drawn 1:1 */
+.zb-jaws { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.zb-ring { position: absolute; left: calc(var(--u) * -8); top: calc(var(--u) * -8); width: calc(var(--u) * 16) !important; height: calc(var(--u) * 16) !important; } .zb-jaws > .zb-ring { opacity: 0; transform: scale(1.4); transition: opacity .22s ease-out, transform .3s ease-out; } .zb-jaws.gone > .zb-ring { transform: scale(.25); transition: opacity .3s ease-in, transform .26s ease-in; } .zb-jaws.on > .zb-ring { opacity: .92; transform: none; }
+.zb-trace { opacity: .3; } .zb-lit { stroke: var(--lit, #8ff4ff); } .zb-seg { transition: opacity .2s ease-out, transform .24s ease-out; } .zb-seg.out { opacity: 0; transform: scale(1.22); }
+/* its word: a small row over the ring */
+.zb-hint.near { left: 0; right: auto; top: 0; width: max-content; display: flex; align-items: center; gap: calc(var(--u) * .7); } .zb-hint.near > .zb-signs { width: calc(var(--u) * 3.9); } .zb-hint.near > b { font-size: calc(var(--u) * 2.7); }
+
+/* ───────────── a short cheer, under the sword */
+.zb-cheer.zb-cheer { position: absolute; right: calc(var(--u) * 1.6); top: calc(var(--u) * 9.6); font-size: calc(var(--u) * 2.3); opacity: 0; transition: opacity .15s; transform-origin: 100% 50%; --face: linear-gradient(#fff 24%, #c8fbff 46%, #7eeaff 68%, #35bde8 88%); } .dr-hud > .zb-cheer.dr-letter.dr-letter:not(.gz-praise) { position: absolute; } .zb-cheer.on { opacity: 1; }
+
+/* ───────────── what is said: beside the great dragon, or one line at the top */
+.zb-hud .gz-say { --mid: #a3243b; } .zb-hud .gz-say > .k-said { font-size: calc(var(--u) * 1.8); max-width: calc(var(--u) * 21); }
+/* between the hearts and the sword */
+.zb-line { position: absolute; left: calc(50% - var(--u) * 8.6); top: calc(var(--u) * 1.2); translate: -50% 0; width: max-content; max-width: calc(var(--u) * 34); display: flex; align-items: center; gap: calc(var(--u) * .8); padding: calc(var(--u) * .45) calc(var(--u) * 1.3) calc(var(--u) * .5) calc(var(--u) * .7); font-size: calc(var(--u) * 1.75); line-height: 1.16; font-weight: 700; color: #f2fdff; text-wrap: balance;
+  background: var(--glass); border: calc(var(--u) * .18) solid var(--bronze); border-radius: calc(var(--u) * 1.6); box-shadow: 0 0 0 calc(var(--u) * .14) var(--rim), 0 calc(var(--u) * .3) calc(var(--u) * .9) #0008; opacity: 0; scale: .94; transition: opacity .14s, scale .18s var(--spring); }
+.zb-line.on { opacity: 1; scale: 1; } .zb-line > span:last-child { flex: 1; text-align: center; } .zb-line > .zb-head { flex: none; width: calc(var(--u) * 2.8); } .zb-line.his > .zb-head { display: none; } .zb-line.his { padding-left: calc(var(--u) * 1.3); }
+
+/* ───────────── the ribbon of a chapter */
+.zb-hud.dr-hud .gz-title > .gz-heads > :is(.dr-pic, .zb-head) { width: calc(var(--u) * 4.8); } .zb-hud.dr-hud .gz-title b.dr-letter { font-size: calc(var(--u) * 2.5); } .zb-hud.dr-hud .gz-title > div > span { font-size: calc(var(--u) * 1.45); }
+
+/* ───────────── cards and the menu */
+.zb-moves { display: flex; justify-content: center; gap: .5em; list-style: none; } .zb-moves > li { display: grid; justify-items: center; align-content: start; gap: .3em; width: 7.9em; text-align: center; line-height: 1.12; }
+.zb-moves .zb-sign { width: 3.7em; } .zb-moves b { font-size: .98em; font-weight: 800; color: #d9fbff; text-wrap: balance; min-height: 2.3em; display: grid; place-items: center; } .zb-moves p { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25em; font-size: .82em; } .zb-moves :is(span:not(.zb-sign), small) { font-size: .88em; font-weight: 600; color: var(--soft); } .zb-moves > li > :is(p, span:not(.zb-sign)) { align-self: end; }
+.zb-story.k-scene { gap: .95em; } .zb-story > .k-lead { max-width: 37em; }
+.zb-chase { display: flex; align-items: center; justify-content: center; gap: .7em; } .zb-chase > .zb-head { width: 4.6em; } .zb-chase > .zb-dash { width: 4.2em; aspect-ratio: 90 / 40; } .zb-chase > .dr-pic { width: 6.4em; margin-left: -.8em; }
+.zb-net { position: relative; width: 4.9em; aspect-ratio: 1; filter: drop-shadow(0 0 .8em #ffb02c90); } .zb-net > * { position: absolute; inset: 0; width: 100%; }
+.zb-faces { display: flex; justify-content: center; align-items: center; gap: .6em; } .zb-faces > .zb-head { width: 5.2em; } .zb-faces > .zb-sun { width: 6.4em; filter: drop-shadow(0 0 1em #ffb02c90); }
+.zb-won .gz-fact > :is(.zb-head, .zb-sign) { width: 3.9em; } .zb-won .k-tile { width: 15em; } .zb-won .k-tile[data-id=sparks] { width: 20em; } .zb-won .k-tile[data-id=sparks] b { font-size: 2.2em; } .zb-won .gz-fact b { font-size: 2.5em; white-space: nowrap; }
+.zb-note { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 1.1em; padding: 2em; text-align: center; font-size: clamp(12px, calc(var(--u) * 1.5), 36px); background: radial-gradient(90% 80% at 50% 48%, #14184890, #0a0c26d8); }
+.zb-note > .k-lead { max-width: 40em; margin: 0; } .zb-note > .k-row { align-items: center; } .zb-note > .k-row .k-lead { font-size: 1.05em; margin: 0; } .zb-note > .k-bar, .zb-note .k-bar { width: 22em; } .zb-note > .zb-moves { margin: .3em 0 .2em; padding: .9em 1em .8em; border-radius: 1em; background: #0b0f2ea8; border: .1em solid #c98a3580; }
+.zb-note .k-btn:not(.k-gold, .k-plain) { border-color: #c98a35; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .zb-chain.hot { animation: zb-hot .4s ease-in-out infinite alternate; } @keyframes zb-hot { to { scale: 1.16; } }
+  .zb-jaws.soon.on > .zb-ring { animation: zb-soon .24s ease-in-out infinite alternate; } @keyframes zb-soon { to { transform: scale(.95); } }
+  .on > .zb-m-left, .on .zb-m-left { animation: zb-left .7s ease-in-out infinite alternate; } @keyframes zb-left { from { transform: translateX(5px); } to { transform: translateX(-5px); } }
+  .on .zb-m-right { animation: zb-left .7s ease-in-out infinite alternate-reverse; } .on .zb-m-down { animation: zb-down .6s ease-in-out infinite alternate; } @keyframes zb-down { from { transform: translateY(-4px); } to { transform: translateY(4px); } } .on .zb-m-up { animation: zb-down .5s ease-in-out infinite alternate-reverse; }
+  .on .zb-m-cut { animation: zb-cut .8s ease-out infinite; } @keyframes zb-cut { 0% { transform: translateX(-16px); opacity: 0; } 35%, 70% { transform: translateX(3px); opacity: 1; } 100% { transform: translateX(16px); opacity: 0; } }
+  .on .zb-m-across { animation: zb-across .8s ease-out infinite; transform-origin: 60px 60px; } @keyframes zb-across { 0% { transform: scale(1, 0); } 40%, 80% { transform: scale(1, 1); opacity: 1; } 100% { transform: scale(.4, 1); opacity: 0; } }
+  .on .zb-m-raise { animation: zb-raise .7s ease-in-out infinite alternate; } @keyframes zb-raise { from { transform: translateY(4px); } to { transform: translateY(-3px); } }
+}

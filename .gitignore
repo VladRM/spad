@@ -1,0 +1,8 @@
+node_modules
+dist
+.DS_Store
+.vitest
+# filme de prezentare: ~570 MB, raman doar pe disc
+*.mp4
+# aceleasi poze ca in references/
+spad-references.zip

@@ -1,0 +1,71 @@
+# Drumul, regula nouă (drumul principal din 2026-12-29)
+
+Vlad: „drumul e în continuare foarte slab dpdv gameplay. nu e imediat, vizual, clar ce trebuie să ataci și ce să ocolești. ba chiar contraintuitiv.”
+Greșeala: loveai obiecte (felinare) și te fereai de creaturi. Cu o sabie în mână te aștepți la invers.
+
+Vlad, după varianta brută (29 dec): „drumul e mult mai bun acum. Tot nu e perfect, dar e un punct bun de plecare din punct de vedere gameplay și felul în care sunt telegrafiate pericolele.” Apoi a cerut finisaj vizual.
+
+Joc: `drum.html` și nivelul 4 din `joc.html`. Cod: `src/drum-nou`. Drumul vechi: `drum.html?vechi=1`, cod `src/drum` (neatins; nu se șterge, `src/drum-nou` mai ia din el piese de rezervă).
+
+Copii de siguranță: `arhiva/drum-inainte-de-regula-noua-2026-12-29` (înainte de regulă) și `arhiva/drum-nou-inainte-de-finisaj-2026-12-29` (regula nouă, înainte de finisaj; testele se numesc acolo `*.test.ts.txt`; `src-joc/main.ts` și `scripts-drum/joc-level4.mjs` sunt cele care legau nivelul 4 de drumul vechi).
+
+## Regula, fără excepții
+**Are ochi și o lumină? Lovește-l. E un lucru? Ferește-te.**
+
+| | Ce e | Răspuns |
+|---|---|---|
+| `bug` | hoț mic zburător (gândac sau molie), cu fața la tine, la înălțimea pieptului, cu o lumină furată în brațe; vin în șiruri | sabia, câte o lovitură |
+| `spider` | păianjen mare în mijlocul plasei, lumina în brațe; lovit el, cade plasa | sabia |
+| `thief` | hoțul-șef; doar când vine aproape, cu lumina aprinsă | sabia |
+| `barrel` | bolovan uriaș, mai înalt decât eroul, se rostogolește pe banda lui (cel mai mare, pe două) | pas |
+| `cart` | căruță plină cu bolovani, nimeni pe ea | pas |
+| `log` | buștean gros, jos, peste toată strada | sari |
+| `beam` | buștean gros atârnat pe două frânghii, la înălțimea capului, peste toată strada; cer deasupra, gol dedesubt | jos |
+
+- **Hoții** poartă toți aceeași semnătură: ochi mari, față, și lumina rece alb-albastră din brațe, cel mai luminos lucru din imagine. Lovești hoțul, niciodată lampa: el se dă peste cap, lumina zboară la un stâlp și aprinde strada.
+- **Obiectele** nu au ochi, față, lampă sau strălucire. Lemn gros, piatră, fier; un accent auriu discret pe muchii. Forma spune mișcarea.
+- **Povestea:** hoții fug cu lumina și răstoarnă lucruri în urma lor, ca să te oprească.
+- Un hoț ratat pleacă râzând cu lumina; nu te împiedici. Un obiect atins: te împiedici, fără inimi pierdute. Lovit cu sabia, un obiect doar face „clanc”.
+- Pe drum rămân patru mișcări: pas, sari, jos, sabia. Scutul se învață în arenă.
+- Sabia e plăcerea principală: șiruri de hoți în ritm, câte o lovitură; feritul e punctuația.
+- Fără benzi, săgeți sau cercuri desenate; cuvântul mare apare doar la prima întâlnire. Arenele nu se schimbă.
+
+## Ce a arătat testul de claritate
+Privitori noi (modele, nu copii), o singură privire, fără cuvinte pe ecran: „lovești, pas la o parte, sari sau te apleci?”
+- Drumul vechi: 22 din 42 (52%).
+- Schimbate în urma testului: tăvălugul (păreau butoaie de sărit) → bolovan; grinda (părea gard de sărit) → poartă (75%, „zid închis”) → buștean pe frânghii; hoții din spatele căruței păreau călare pe ea → apar abia când obiectul e aproape trecut.
+- Cu poarta: 79 din 88 (90%), poarta 18 din 24 (75%).
+- Varianta de acum, cu bușteanul pe frânghii: 8 privitori noi × 11 cadre, 88 din 88; bușteanul 32 din 32. De departe atârnă mai sus decât înălțimea lui adevărată și coboară până la 0,7 s înainte de atingere, altfel pare jos pe stradă.
+
+## Finisajul vizual (2026-12-29)
+Regulile, ritmul, zonele de lovire și testele lor au rămas identice. S-a schimbat doar imaginea: hoți, păianjen, hoțul cel mare, obiecte, erou, lovituri, oraș, caldarâm ud, lumină, cameră, semnele de pe ecran. Țintele desenate: `docs/concept/drum/tinte-finisaj`.
+
+Ce am învățat:
+- **Căruța** trebuie să fie o grămadă joasă de pietre pe două roți drepte. Cu o piatră-„cap”, roți înclinate și hulube deschise la culoare părea o făptură și unii voiau s-o lovească.
+- **Bolovanul** trebuie să fie întreg și greu: fațete gri neregulate, fără linii care par crăpături, fără pietricele în jur cât se apropie, praf puțin.
+- Hoții nu apar dintr-odată: gândacii sar de pe acoperișuri, păianjenul coboară pe fir.
+
+Testul de claritate, toate rundele (privitori-modele, nu copii; grupurile diferă între ele cu câteva procente):
+
+| Runda | Corect | Observații |
+|---|---|---|
+| 1, 2, 3 | 93%, 94,5%, 96,1% | la runda 3 căruța 14 din 16 |
+| 4 | 191 din 192 | trecut |
+| 5 | 120 din 128 | bolovanul 12 din 16 |
+| 6 | 183 din 192 | o imagine prost aleasă, înlocuită după aceea |
+| 7 | 176 din 192 | căruța 27 din 36, bolovanul 20 din 24 |
+| 7, pereche | 117 din 128, vechi 123 din 128 | căruța se citea mai slab decât înainte de finisaj |
+| 8, pereche | 184 din 192, vechi 124 din 128 | căruța 36 din 36; un privitor lovea bolovanul |
+| 9 (varianta de acum) | 128 din 128 | aceleași imagini ca la runda 8, cu bolovanul nou |
+
+Bușteanul atârnat a rămas același între rundele 8 și 9 (30 din 36, apoi 24 din 24): și înainte de finisaj, câte un privitor sare peste el.
+
+## Mărime constantă (2026-12-29, după ce a jucat Vlad)
+Regulă: **orice lucru de pe drum are o singură mărime, de la prima apariție până la atingere.** Pe ecran crește doar pentru că se apropie. Înainte, obiectele, hoții și șeful lor erau desenați de până la 2 ori mai mari de departe, ca să atragă atenția; Vlad: „nu are sens”, „arată aiurea”. Nici aruncatele, nici cei care abia apar nu mai cresc pe loc.
+- Mărimile alese: bolovan 1; car 1,12 (pe două benzi 1,06); buștean 1,15 grosime, și jos, și pe frânghii; gândac 1,12; păianjen 1,5; șeful 1,4.
+- Ce ajută acum la distanță: strada mai liniștită în spatele obiectului, marginea de sus luminată, mișcarea, intrarea dintre case sau pe fir. Un obiect acoperit de altul stă în ceață până se eliberează, altfel pare așezat peste primul.
+- Test de claritate cu mărimea constantă: 126 din 128 (șeful 14 din 16, o poză în care un bolovan trecea chiar pe lângă erou), apoi, cu poza schimbată și detaliile reparate, 128 din 128.
+- Se verifică singur: `src/drum-nou/art/size.test.ts` (fără browser) și `node scripts/drum/size.mjs` (în jocul adevărat).
+
+## Rămâne de încercat sau de îmbunătățit
+Un copil adevărat; camera și sabia reale, stânga; sunetele noi. Bușteanul atârnat acoperă o clipă sfertul de sus al imaginii. Înainte de o împiedicare lumea aproape stă pe loc (așa cer regulile). Cine se ridică prea devreme atinge o clipă bușteanul cu capul, deși jocul îl socotește ferit. „SABIA SUS” și cartonașul de pierdere folosesc încă desenele vechi ale gărzilor.

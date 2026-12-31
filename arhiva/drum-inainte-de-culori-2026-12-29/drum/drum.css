@@ -1,0 +1,18 @@
+/* Words of the road, read from 3 m. --s is 1% of a 16:9 picture. Everything moves with transform and opacity only. */
+.d-hud { --s: min(1vw, 1.78vh); position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 900; color: #fff; }
+.d-hud[hidden] { display: none; } .d-hud * { box-sizing: border-box; margin: 0; } .d-hud svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.d-word { -webkit-text-stroke: .2em #1b2145; paint-order: stroke fill; line-height: 1; white-space: nowrap; }
+.d-hearts { position: absolute; left: calc(var(--s) * 2); top: calc(var(--s) * 1.6); display: flex; gap: calc(var(--s) * .5); opacity: 0; translate: 0 calc(var(--s) * -7); transition: opacity .3s, translate .35s cubic-bezier(.3, 1.6, .5, 1); } .d-hearts.on { opacity: 1; translate: 0; }
+.d-hearts i { width: calc(var(--s) * 5); height: calc(var(--s) * 4.7); color: #ff4a62; transition: scale .25s; } .d-hearts i.gone { color: #1b214599; scale: .8; }
+.d-sword { position: absolute; left: 50%; top: calc(var(--s) * 1.4); width: calc(var(--s) * 34); height: calc(var(--s) * 5.44); margin-left: calc(var(--s) * -17); }
+.d-sword.full { animation: d-beat .45s infinite alternate ease-in-out; } @keyframes d-beat { to { filter: brightness(1.25) drop-shadow(0 0 1.2vh #8ff4ff); } } .d-sword.full .d-fill { fill: #d9fbff; }
+.d-hint { position: absolute; left: calc(var(--s) * 3); top: 27%; display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * .8); color: #ffc02c; opacity: 0; scale: .7; transition: opacity .08s, scale .14s cubic-bezier(.3, 1.8, .5, 1); } .d-hint.on { opacity: 1; scale: 1; } .d-hint.mine { color: #8ff4ff; }
+.d-hint span { width: calc(var(--s) * 15); height: calc(var(--s) * 15); } .d-hint b { font-size: calc(var(--s) * 8.6); } .d-hint.long b { font-size: calc(var(--s) * 5.4); }
+.d-shout { position: absolute; left: 50%; top: calc(var(--s) * 13); transform: translate(-50%, -50%) scale(var(--z, 1)); font-size: calc(var(--s) * 6.8); opacity: 0; } .d-shout.light { color: #8ff4ff; }
+.d-bubble { position: absolute; left: 0; top: 0; max-width: calc(var(--s) * 40); padding: .5em .8em; border-radius: 1.1em; background: #fff; color: #1b2145; font-size: calc(var(--s) * 2.7); line-height: 1.2; text-align: center; opacity: 0; transition: opacity .15s; } .d-bubble.on { opacity: 1; }
+.d-bubble::after { content: ""; position: absolute; left: 50%; bottom: -.62em; margin-left: -.5em; border: .5em solid #0000; border-top-color: #fff; border-bottom: 0; border-width: .66em .5em 0; }
+.d-hurt { position: absolute; inset: 0; box-shadow: inset 0 0 calc(var(--s) * 16) calc(var(--s) * 3) #ff2f4d; opacity: 0; } .d-white { position: absolute; inset: 0; background: #dffbff; opacity: 0; }
+/* cards */
+.g-card { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 1em; text-align: center; background: #10143acc; font-size: clamp(14px, 1.7vw, 30px); padding: 2em; } .g-card .k-h1 { font-size: 3.4em; } .g-card .k-lead { max-width: 44em; margin: 0; } .g-card .k-row { flex-wrap: wrap; justify-content: center; } .g-card .d-small { font-size: .78em; align-items: center; } .g-card .d-keys { opacity: .85; font-size: .85em; } .g-card .d-ask { font-size: 1.5em; margin-top: .4em; }
+.d-bar { background: none; } .d-bar[hidden] { display: none; }
+.g-card .d-ask + .d-small { font-size: 1.15em; }

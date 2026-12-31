@@ -1,0 +1,359 @@
+/**
+ * The hero on the road to the guards: the one of the duels (src/garzi/art/hero.ts: same model, materials, blade, shield, rewards), and he runs. Seen from behind for two minutes, so the run is the show.
+ *
+ * Two of him: in a mini-arena the hero of the guards itself does the acting, out of sight (`twin`); its joints are taken over here, by `arena` 0..1, so a duel looks as it does with the guards. On the road everything is made here.
+ * Upper body: a list of numbers (KEYS) written anew by every act from its own clock; what is left of the pose before fades out (`off`), so any order of moves blends and all stands still in a hit-stop.
+ * Legs: the beat of the steps is that of the song (FEET, v.time), the length of a step follows the speed. On the ground a foot keeps its place in the WORLD (it cannot slide), in the air it swings to the next place, for everything else it follows the pose.
+ * All is computed for a right-handed hero looking along -z; for the left hand the figure is mirrored.
+ */
+import { AdditiveBlending, Euler, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, type MeshBasicMaterial, type Object3D } from 'three';
+import { bump, clamp01, damp, ease, lerp, loadModel, springy, srgb } from '../../joc/art/load.ts';
+import { BLADE } from '../../joc/view/frame.ts';
+import makeTwin from '../../garzi/art/hero.ts';
+import { face, fuse, grab, lim, makeBlade, makeBones, makeDust, makeShield } from '../../garzi/art/hero-parts.ts';
+import { BURST, RIPOSTES } from '../../garzi/tuning.ts';
+import { RIPOSTE, type GuardsView, type Riposte } from '../../garzi/types.ts';
+import type { MakeRoadHero, RoadHeroRig } from '../look.ts';
+import { CHEER, SPECIAL, SWING } from '../tuning.ts';
+import type { RoadView } from '../types.ts';
+import { FEET } from '../view/audio-song.ts';
+import { makeRoadCape } from './hero-cape.ts';
+
+const RAD = Math.PI / 180, TAU = Math.PI * 2, GRIP = 0.19, /** ankle to ball of the foot, to heel */ BALL = 0.12, HEEL = 0.07, LOW = 0.07;
+const wrapDeg = (a: number) => ((a + 180) % 360 + 360) % 360 - 180;
+
+// ───────────────────────── poses
+/**
+ * h: hips (offset, then pitch yaw roll; pitch < 0 leans forward, yaw > 0 turns left). c: chest on the hips. n: head, as seen by the world. r: sword hand, l: free hand, both from the foot of the chest, axes of the hero.
+ * d: direction of the blade. p, q: where the right, left elbow points. two: the free hand holds the handle too. a, b: right, left foot when it follows the pose (x, height, z, pitch, yaw). live: share of the sword in the plane of the picture.
+ * spin, tilt: the whole figure turns, rolls. up: it leaves the floor. glad: happy eyes. tall: stretch (1) or squash (-1).
+ */
+const KEYS = ['hx', 'hy', 'hz', 'hp', 'hw', 'hr', 'cp', 'cw', 'cr', 'np', 'nw', 'nr', 'rx', 'ry', 'rz', 'dx', 'dy', 'dz', 'px', 'py', 'pz', 'lx', 'ly', 'lz', 'qx', 'qy', 'qz', 'two',
+  'ax', 'ay', 'az', 'ap', 'aw', 'bx', 'by', 'bz', 'bp', 'bw', 'live', 'spin', 'tilt', 'up', 'glad', 'tall'] as const;
+type Key = typeof KEYS[number];
+type Pose = Float64Array;
+type Part = Partial<Record<Key, number>>;
+const I = Object.fromEntries(KEYS.map((k, i) => [k, i])) as Record<Key, number>, N = KEYS.length;
+const def = (base: Pose | null, c: Part): Pose => { const p = base ? base.slice() : new Float64Array(N); for (const k in c) p[I[k as Key]] = c[k as Key]!; return p; };
+/** Only some of the numbers: what an act changes; the run goes on underneath. */
+const some = (c: Part) => (Object.keys(c) as Key[]).map((k) => [I[k], c[k]!] as const);
+type Some = ReturnType<typeof some>;
+const add = (p: Pose, s: Some, w: number) => { if (w > 0.001) for (let i = 0; i < s.length; i++) p[s[i][0]] += (s[i][1] - p[s[i][0]]) * w; };
+const toward = (p: Pose, q: Pose, k: number) => { if (k > 0.001) for (let i = 0; i < N; i++) p[i] += (q[i] - p[i]) * k; };
+const MIRROR = (['hx', 'hw', 'hr', 'cw', 'cr', 'nw', 'nr'] as const).map((k) => I[k]);
+/** Hands and blade fade by themselves, after the player's sword has had its say. */
+const ARMS = (['rx', 'ry', 'rz', 'lx', 'ly', 'lz', 'dx', 'dy', 'dz', 'live'] as const).map((k) => I[k]);
+
+/** Standing, sword ready: as with the guards. */
+const READY = def(null, {
+  hy: -0.1, hp: -0.1, hw: -0.34, cp: -0.1, cw: 0.2, np: 0.08, rx: 0.4, ry: 0.4, rz: -0.44, dx: 0.6, dy: 0.8, dz: -0.15, px: 0.8, py: -0.7, pz: 0.35,
+  lx: -0.44, ly: 0, lz: -0.26, qx: -0.8, qy: -0.6, qz: 0.4, ax: 0.31, az: 0.16, aw: -0.7, bx: -0.28, bz: -0.17, bw: 0.18, live: 1,
+});
+/** A leap across, to the right (the left one is its mirror, but for the arms): leading leg far out, the other one trails, all of him lies in the air. */
+const LEAP = some({ hy: -0.06, hp: -0.42, hw: -0.42, hr: -0.12, cp: -0.12, cw: 0.3, ax: 0.44, ay: 0.16, az: -0.16, ap: 0.15, aw: -0.5, bx: -0.42, by: 0.24, bz: 0.32, bp: -1.2, bw: -0.4, tall: 0.5 });
+const LEAP_ARMS = [some({ lx: -0.62, ly: 0.34, lz: 0.02, qx: -1, qy: -0.2, qz: 0.4 }), some({ lx: -0.58, ly: 0.05, lz: -0.3, qx: -1, qy: -0.2, qz: 0.5 })];
+/** The jump: off the foot, knees up to the chest with the arms wide, reaching for the ground. */
+const PUSH = some({ hy: 0.05, hp: -0.12, cp: 0.08, np: 0.22, lx: -0.42, ly: 0.6, lz: -0.2, qx: -1, qy: -0.3, qz: 0.2, ax: 0.14, ay: 0.12, az: -0.24, ap: 0.1, bx: -0.13, by: 0.06, bz: 0.34, bp: -1.15, tall: 1 });
+const FLY = some({ hy: -0.02, hp: -0.3, hw: 0.1, hr: 0, cp: -0.24, cw: -0.12, np: 0, lx: -0.64, ly: 0.58, lz: 0.08, qx: -1, qy: -0.2, qz: 0.3, ax: 0.2, ay: 0.4, az: -0.3, ap: 0.2, aw: -0.15, bx: -0.24, by: 0.4, bz: 0.26, bp: -1.35, bw: 0.35, tall: 0 });
+const REACH = some({ hy: -0.04, hp: -0.12, hw: 0, cp: -0.06, cw: 0, np: -0.08, lx: -0.6, ly: 0.3, lz: 0.1, qx: -1, qy: -0.2, qz: 0.4, ax: 0.13, ay: 0.02, az: -0.24, ap: 0.12, bx: -0.13, by: 0.1, bz: 0.14, bp: -0.6, tall: 0.6 });
+/** One knee on the ground, the other leg stretched out in front, leaning back under the blade; the free hand drags on the ground, the sword is held away from him. */
+const KNEES = some({ hx: 0.02, hy: -0.35, hz: 0.08, hp: 0.46, hw: -0.3, hr: 0.16, cp: 0.2, cw: 0.35, cr: 0.2, np: 0.1, nw: 0, nr: 0.16, rx: 0.56, ry: 0.24, rz: 0.06, dx: 0.8, dy: 0.42, dz: 0.3, px: 0.5, py: -0.6, pz: 0.8, lx: -0.58, ly: -0.3, lz: 0.2, qx: -1, qy: 0.6, qz: 0.3,
+  ax: 0.46, ay: 0.04, az: -0.24, ap: 0.42, aw: -0.75, bx: -0.2, by: 0.02, bz: 0.16, bp: -1.45, bw: 0.3, live: 0, tilt: 0.1, tall: -0.3 });
+/** Behind the shield of light on the free arm; the sword out of the way. */
+const GUARD = some({ hp: -0.36, cp: -0.16, cw: -0.22, np: 0.06, lx: -0.12, ly: 0.44, lz: -0.5, qx: -1, qy: -0.6, qz: -0.1, rx: 0.56, ry: 0.06, rz: -0.12, dx: 0.8, dy: 0.42, dz: -0.42, px: 0.8, py: -0.4, pz: 0.6, live: 0 });
+/** Sword held up with both hands, for the special. */
+const RAISE = some({ hy: -0.04, hp: 0.02, cp: 0.14, cw: 0, np: 0.26, rx: 0.09, ry: 0.84, rz: -0.17, dx: 0.04, dy: 1, dz: 0.1, px: 1, py: -0.1, pz: 0.1, qx: -1, qy: -0.1, qz: 0.1, two: 1, live: 0 });
+/** The end of the road: feet apart, chest out, sword to the sky, the other fist on his hip. */
+const PROUD = def(READY, { hy: -0.05, hp: 0.03, hw: 0.16, hr: 0.05, cp: 0.12, cw: 0, np: 0.24, rx: 0.4, ry: 0.92, rz: -0.08, dx: 0.12, dy: 1, dz: -0.02, lx: -0.36, ly: 0.02, lz: -0.06, qx: -1, qy: 0.1, qz: 0.5, ax: 0.32, az: 0.1, aw: -0.6, bx: -0.3, bz: -0.16, bw: 0.3, live: 0, glad: 1 });
+const COIL = def(READY, { hy: -0.24, hp: -0.26, hw: -0.5, cp: -0.24, cw: -0.2, np: -0.1, rx: 0.5, ry: 0, rz: 0.1, dx: 0.75, dy: -0.25, dz: 0.5, lx: -0.4, ly: 0.3, lz: -0.3, live: 0, tall: -0.8, glad: 1 });
+const JOY = def(READY, { hy: 0, hp: 0.04, hw: 0, cp: 0.12, cw: 0, np: 0.2, rx: 0.56, ry: 0.5, rz: -0.2, dx: 0.4, dy: 0.9, dz: -0.1, lx: -0.56, ly: 0.6, lz: -0.05, qx: -1, qy: -0.2, qz: 0.2, ax: 0.26, az: 0.02, aw: -0.4, bx: -0.26, bz: 0, bw: 0.4, live: 0, glad: 1 });
+/** Ready to run: low, like a sprinter. */
+const SET = def(READY, { hy: -0.17, hp: -0.42, cp: -0.16, np: -0.02, lx: -0.3, ly: 0.18, lz: -0.42, ax: 0.18, az: 0.24, ap: -0.5, ay: 0.03, aw: -0.1, bx: -0.16, bz: -0.16, bw: 0.05 });
+
+/** Where the hand holds the sword when the tip points to 0, 45, .. 315 degrees (from the foot of the chest): beside or above the head, never behind it. As with the guards. */
+const HOLD = [[0.52, 0.4], [0.47, 0.52], [0.58, 0.46], [0.64, 0.62], [0.45, 0.88], [-0.08, 0.9], [0.66, 0.62], [0.56, 0.36]];
+function hold(deg: number, c: 0 | 1) {
+  const f = ((deg % 360) + 360) % 360 / 45, i = Math.floor(f), k = f - i, a = HOLD[(i + 7) % 8][c], b = HOLD[i % 8][c], d = HOLD[(i + 1) % 8][c], e = HOLD[(i + 2) % 8][c];
+  return b + 0.5 * k * (d - a + k * (2 * a - 5 * b + 4 * d - e + k * (3 * (b - d) + e - a)));
+}
+const between = (k: number, a: number, b: number) => clamp01((k - a) / (b - a)), quick = (k: number) => 1 - (1 - clamp01(k)) ** 3, over = (k: number) => 1 + 2.6 * (clamp01(k) - 1) ** 3 + 1.6 * (clamp01(k) - 1) ** 2;
+const BLUE = srgb('#6FE6FF'), GOLD = srgb('#FFC02C'), WHITE = srgb('#FFFFFF');
+const REWARDS: Record<string, string[]> = { crabShield: ['shield'], beetleHorns: ['horns'], scorpionTail: ['tail', 'tailtip'], dragonWing: ['wing_L', 'wing_R'] };
+
+/** A soft light on his chest: grows with what he has gathered. */
+function makeGlow() {
+  const u = { power: { value: 0 }, tint: { value: BLUE } }, mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
+    transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false, uniforms: u,
+    vertexShader: 'varying vec2 q; uniform float power; void main() { q = position.xy; vec4 p = modelViewMatrix * vec4(0., 0., 0., 1.); p.xy += position.xy * (.4 + .22 * power); p.z += .1; gl_Position = projectionMatrix * p; }',
+    fragmentShader: `varying vec2 q; uniform float power; uniform vec3 tint;
+      void main() { float r = length(q); if (r > 1.) discard; gl_FragColor = vec4(tint * (exp(-r * r * 5.) * .75 + exp(-r * r * 34.) * .7) * smoothstep(1., .5, r) * power, 1.);
+        #include <colorspace_fragment>
+      }`,
+  })); mesh.frustumCulled = false; mesh.renderOrder = 3; return { mesh, set(power: number) { u.power.value = power; mesh.visible = power > 0.02; } };
+}
+
+/** What the joints need: made by the road, or read from the twin; the two are mixed. */
+const VS = ['hips', 'armR', 'armL', 'grip', 'free', 'blade', 'elbowR', 'elbowL', 'footR', 'footL', 'kneeR', 'kneeL', 'at', 'size', 'shield'] as const, QS = ['hipsQ', 'chestQ', 'headQ', 'handQ', 'footRQ', 'footLQ', 'turn'] as const;
+type Joints = Record<typeof VS[number], Vector3> & Record<typeof QS[number], Quaternion>;
+const joints = () => Object.fromEntries([...VS.map((k) => [k, new Vector3()]), ...QS.map((k) => [k, new Quaternion()])]) as unknown as Joints;
+/** `legs`: the feet have their own share. */
+function mixJoints(a: Joints, b: Joints, k: number, legs: number) {
+  for (let i = 0; i < VS.length; i++) a[VS[i]].lerp(b[VS[i]], i > 7 && i < 12 ? legs : k); for (let i = 0; i < QS.length; i++) a[QS[i]].slerp(b[QS[i]], i === 4 || i === 5 ? legs : k); a.blade.normalize();
+}
+/** 'pose': follows the pose. 'stand': keeps its place in the world. 'swing': on its way to the next one. 'settle': the last step before he stands. */
+interface Foot {
+  how: 'pose' | 'stand' | 'swing' | 'settle'; age: number; /** ankle, on the figure */ at: Vector3; pitch: number; yaw: number; from: Vector3; fromPitch: number; fromYaw: number;
+  /** Place of the ball in the world while it stands; height it still has to come down. */ x: number; z: number; drop: number;
+  /** Its clock 0..1, down at 0; when this stand or swing began and when it ends. */ g: number; g0: number; g1: number;
+}
+const foot = (): Foot => ({ how: 'pose', age: 9, at: new Vector3(), pitch: 0, yaw: 0, from: new Vector3(), fromPitch: 0, fromYaw: 0, x: 0, z: 0, drop: 0, g: 0, g0: 0, g1: 1 });
+
+// ───────────────────────── the rig
+const make: MakeRoadHero = async () => {
+  const [m, twin] = await Promise.all([loadModel('act/hero'), makeTwin()]), body = new Group(), root = new Group(), bowl = new Group(); root.add(body);
+  const { bone: n, paint, only } = fuse(m, body), blade = makeBlade(), sword = new Group(); body.add(sword); sword.add(n.hilt, blade.root); n.hilt.position.set(0, 0, 0);
+  const cape = makeRoadCape(), energy = makeShield(), dust = makeDust(), glow = makeGlow(), lamps = (body.getObjectByName('hero_glow') as Mesh | undefined)?.material as MeshBasicMaterial | undefined; bowl.add(energy.mesh); root.add(cape.mesh, bowl, dust.mesh, glow.mesh);
+  const hipsRest = m.rest('hips'), chestRest = hipsRest.clone().add(m.rest('chest')), chestOn = m.rest('chest'), shoulder = m.rest('arm_R').clone().sub(chestRest), hip = m.rest('thigh_R').clone().sub(hipsRest), ankle = m.rest('foot_R').y;
+  const LU = m.rest('arm_R').y - m.rest('fore_R').y, LF = m.rest('fore_R').y - m.rest('hand_R').y, LT = m.rest('thigh_R').y - m.rest('shin_R').y, LS = m.rest('shin_R').y - ankle, twoBones = makeBones();
+  // the twin's joints, by name
+  const tb = (name: string) => { const o = twin.root.getObjectByName(name); if (!o) throw new Error(`hero of the guards has no "${name}"`); return o; }, tw = Object.fromEntries(m.names.map((x) => [x, tb(x)])) as Record<string, Object3D>, twinSword = tw.hilt.parent!, twinBody = twinSword.parent!;
+
+  let left = 1; const now = READY.slice() as Pose, last = READY.slice() as Pose, off = new Float64Array(N), J = joints(), K = joints(), feet = [foot(), foot()];
+  /** touch: ground covered while a foot stands; cycle: by two steps; duty: share of the time a foot stands. */
+  const stride = { touch: 0.3, cycle: 1, duty: 0.6 };
+  let act = '', prevSince = 0, fade = 0, fadeTime = 0.1, clock = NaN, warm = 3, wasX = 0, wasZ = 0, vx = 0, pace = 0, runW = 0, phase = 0, arena = 0, inArena = false, aside = 0, asideTo = 1, wasFree = '', wasUp = false, drive = 0;
+  let ang = 50, seen = false, handX = 0, handY = 0, guard = 0, shieldAge = -1, grow = 0, long = 0, hot = 0, struck = true, power = 0, eyes = 1, trail = 0, tripKind = '', trip = 0;
+  const land = springy(0, 260, 15), bank = springy(0, 170, 13), push = springy(0, 170, 13), hitS = springy(0, 60, 14), nod = springy(0, 210, 11), plumeX = springy(0, 170, 7), plumeZ = springy(0, 170, 7), worn = { spark: false };
+  const e = new Euler(0, 0, 0, 'YXZ'), q = new Quaternion(), hipsQ = new Quaternion(), chestQ = new Quaternion(), a = new Vector3(), b = new Vector3(), c = new Vector3(), M = new Matrix4(), inv = new Matrix4(), chestAt = new Vector3(), headWas = new Vector3();
+  const G = new Vector3(), D = new Vector3(), L = new Vector3(), edge = new Vector3(0, 1, 0), offD = new Quaternion(), NONE = new Quaternion(), handR = new Vector3(), handL = new Vector3(), offR = new Vector3(), offL = new Vector3();
+  const rig: RoadHeroRig = { root, hilt: new Vector3(), tip: new Vector3(), guard: new Vector3(), chest: new Vector3(), update, wear, hand(h) { left = h === 'left' ? -1 : 1; seen = false; twin.hand(h); cape.reset(); } };
+
+  const show = (o: Object3D, on: boolean) => o.scale.setScalar(on ? 1 : 0);
+  function wear(ids: string[]) {
+    const hidden = new Set<string>(); for (const id in REWARDS) for (const part of REWARDS[id]) { const on = ids.includes(id); show(n[part], on); if (!on) hidden.add(part); }
+    only(hidden); worn.spark = ids.includes('spark'); twin.wear(ids);
+  }
+  const turn = (x: number, y: number, z: number, out: Quaternion) => out.setFromEuler(e.set(x, y, z));
+  /** Dust at a place beside him (his own axes), flying off in the direction (dx, dz); `ring`: all around. */
+  function puffs(x: number, z: number, dx: number, dz: number, count: number, big: number, ring = false) {
+    const y = root.rotation.y, o = Math.cos(y), s = Math.sin(y); x *= left; dx *= left;
+    for (let i = 0; i < count; i++) {
+      const w = (i + 0.5) / count, r = Math.abs(Math.sin(i * 91.7 + clock * 57)), g = ring ? w * TAU + r : 0, fx = ring ? Math.cos(g) * dx : dx * (0.45 + 0.75 * w) + (r - 0.5) * 0.8, fz = ring ? Math.sin(g) * dx : dz * (0.45 + 0.75 * w);
+      const px = x + (ring ? Math.cos(g) * 0.25 : (r - 0.5) * 0.12), pz = z + (ring ? Math.sin(g) * 0.25 : (r - 0.5) * 0.1); dust.puff(root.position.x + px * o + pz * s, 0.08, root.position.z - px * s + pz * o, fx * o + fz * s, 0.4 + 0.8 * r, -fx * s + fz * o, big * (0.7 + 0.6 * r), 0.32 + 0.22 * r);
+    }
+  }
+
+  // ───────────── the duel: what the hero of the guards has to know, and what he does
+  const chance: { what: Riposte | 'burst'; left: number; k: number } = { what: 'burst', left: 0, k: 0 }, twinHero = {} as GuardsView['hero'], duel = { round: 0, shots: [], chain: 0, charge: 0, hint: null } as unknown as GuardsView; let answer: Riposte = 'flank';
+  function fight(v: RoadView, t: number, dt: number) {
+    const H = v.hero; for (const g of v.recruits) if (g.id === v.focus && g.blow) answer = RIPOSTE[g.blow === 'low' || g.blow === 'quake' ? 'jump' : g.blow === 'high' || g.blow === 'spin' ? 'duck' : g.blow === 'arrow' ? 'shield' : 'side'];
+    Object.assign(twinHero, H); if (H.act === 'slash') { const R = H.riposte ? RIPOSTES[H.riposte] : BURST; twinHero.since = H.since < SWING.land ? H.since / SWING.land * R.land : R.land + (H.since - SWING.land) / (SWING.len - SWING.land) * (R.len - R.land); }      // here every blow lands at the same time, there each has its own
+    duel.now = v.now; duel.time = v.time; duel.pace = v.pace; duel.state = v.state; duel.why = v.why; duel.guards = v.recruits; duel.focus = v.focus; duel.hero = twinHero; duel.sword = v.sword; duel.charge = v.light >= 0.995 ? 3 : 0;
+    if (v.chance) { chance.what = v.chance.needs > 1 ? answer : 'burst'; chance.left = v.chance.left; chance.k = v.chance.k; } duel.chance = v.chance ? chance : null; twin.update(duel, t, dt);
+    const k = K, w = tw; k.hips.copy(w.hips.position); k.hipsQ.copy(w.hips.quaternion); k.chestQ.copy(w.chest.quaternion); k.headQ.copy(w.head.quaternion); k.armR.copy(w.arm_R.position); k.armL.copy(w.arm_L.position); k.grip.copy(w.hand_R.position); k.free.copy(w.hand_L.position); k.handQ.copy(w.hand_L.quaternion);
+    k.elbowR.copy(w.fore_R.position).sub(w.arm_R.position); k.elbowL.copy(w.fore_L.position).sub(w.arm_L.position); k.footR.copy(w.foot_R.position); k.footL.copy(w.foot_L.position); k.footRQ.copy(w.foot_R.quaternion); k.footLQ.copy(w.foot_L.quaternion); k.kneeR.copy(w.shin_R.position).sub(w.thigh_R.position); k.kneeL.copy(w.shin_L.position).sub(w.thigh_L.position);
+    k.blade.set(0, 1, 0).applyQuaternion(twinSword.quaternion); k.at.copy(twinBody.position); k.size.copy(twinBody.scale); k.turn.copy(twinBody.quaternion); k.shield.copy(twin.guard).sub(root.position).applyQuaternion(q.copy(root.quaternion).invert());
+  }
+
+  // ───────────── feet
+  /** How far the ankle is behind the ball, and how high, for a foot that stands on its ball (toes down) or heel (toes up). */
+  const behind = (p: number) => ankle * Math.sin(p) + (p < 0 ? BALL * Math.cos(p) : HEEL + BALL - HEEL * Math.cos(p)), above = (p: number) => ankle * Math.cos(p) - (p < 0 ? BALL : -HEEL) * Math.sin(p);
+  function enter(f: Foot, how: Foot['how']) { f.how = how; f.age = 0; f.from.copy(f.at); f.fromPitch = f.pitch; f.fromYaw = f.yaw; f.g0 = f.g; f.g1 = f.g > 0.82 ? 1.1 : 1; }
+  function stand(f: Foot) {
+    enter(f, 'stand'); f.g1 = Math.max(stride.duty, f.g + 0.09); f.drop = Math.max(0, f.at.y - above(f.pitch)); const d = behind(f.pitch); a.set(f.at.x - d * Math.sin(f.yaw), 0, f.at.z - d * Math.cos(f.yaw)).applyMatrix4(body.matrix).applyMatrix4(root.matrix); f.x = a.x; f.z = a.z;
+  }
+  function legs(p: Pose, free: boolean, moving: boolean, speed: number, step: number) {
+    inv.multiplyMatrices(root.matrix, body.matrix).invert(); const { touch, duty } = stride, k = clamp01(speed / 7);
+    for (let i = 0; i < 2; i++) {
+      const f = feet[i], other = feet[1 - i], s = i ? -1 : 1, o = i ? I.bx : I.ax, side = s * lerp(0.2, 0.1, k); f.g = (phase + i * 0.5) % 1; f.age += step;
+      let since = f.g - f.g0; if (since < -1e-6) since++;                                                                                    // of the cycle, since this stand or swing began
+      if (free) { if (f.how !== 'pose') enter(f, 'pose'); }
+      else if (!moving) { if (f.how === 'swing' || f.how === 'stand' && other.how !== 'settle' && other.how !== 'swing' && (other.how === 'pose' || Math.abs(f.at.z - p[o + 2]) >= Math.abs(other.at.z - p[(i ? I.ax : I.bx) + 2]))) enter(f, 'settle'); }
+      else if (f.how === 'pose' || f.how === 'settle') { if (f.g < Math.max(duty, 0.3) && f.at.y - above(f.pitch) < 0.09 && f.at.z + (Math.max(duty, f.g + 0.09) - f.g) * stride.cycle < 0.62) stand(f); else { enter(f, 'swing'); if (f.at.y - above(f.pitch) < 0.05) f.from.y += 0.06; if (f.g < duty * 0.7) f.g1 = f.g + 0.09; } since = 0; }      // high up in the middle of its step: a quick one, down where it should be by then
+      else if (f.how === 'stand') { if (f.g0 + since >= f.g1) { enter(f, 'swing'); since = 0; if (speed > 3) puffs(f.at.x, f.at.z + 0.12, 0, -1 - 0.1 * speed, 2, 0.09 + 0.075 * k); } }
+      else if (f.g0 + since >= f.g1) { stand(f); since = 0; }
+
+      if (f.how === 'stand') {
+        const u = clamp01(since / Math.max(0.02, f.g1 - f.g0)); f.pitch = lerp(f.fromPitch, 0, ease(u / 0.25)) - (0.55 + 0.5 * k) * ease((u - 0.42) / 0.58); f.yaw = damp(f.yaw, -s * 0.06, 20, step); f.drop *= Math.exp(-60 * step);
+        a.set(f.x, 0, f.z).applyMatrix4(inv); const d = behind(f.pitch); f.at.set(a.x + d * Math.sin(f.yaw), a.y + above(f.pitch) + f.drop, a.z + d * Math.cos(f.yaw)); if (Math.abs(f.at.x - side) > 0.34 || f.at.z > 0.66) enter(f, 'swing');      // stretched too far: he lets go
+      } else if (f.how === 'swing') {
+        const w = clamp01(since / Math.max(1e-3, f.g1 - f.g0)), w2 = w * w, w3 = w2 * w, span = Math.min(1, (f.g1 - f.g0) * 2.2), z1 = -touch * 0.32 + stride.cycle * (f.g1 >= 1 ? f.g1 - 1 : f.g1);      // leaves backwards with the ground, comes down meeting it
+        f.at.z = (2 * w3 - 3 * w2 + 1) * f.from.z + (w3 - 2 * w2 + w) * (0.15 + 1.35 * k) * span + (3 * w2 - 2 * w3) * z1 + (w3 - w2) * 1.8 * k * span; f.at.x = lerp(f.from.x, side, ease(w * 1.2)) + s * 0.03 * bump(w);
+        f.at.y = lerp(f.from.y, ankle + 0.03 * k, ease(w * 1.05)) + Math.sin(Math.PI * w ** 0.85) * ((0.07 + 0.27 * k + 0.1 * trip) * (1 - 0.25 * w)) * span + 0.05 * k * bump(w) * span;
+        f.pitch = lerp(lerp(f.fromPitch, (-0.7 - 0.95 * k) * span, ease(w / 0.3)), 0.16 * k, ease((w - 0.28) / 0.62)); f.yaw = lerp(f.fromYaw, -s * 0.06, ease(w));
+      } else {
+        const w = ease(f.age / (f.how === 'settle' ? 0.17 : 0.075)); f.at.set(p[o], ankle + Math.max(0, p[o + 1]), p[o + 2]); f.pitch = p[o + 3]; f.yaw = p[o + 4];
+        if (w < 1) { f.at.lerpVectors(f.from, f.at, w); if (f.how === 'settle') f.at.y += 0.09 * bump(w); f.pitch = lerp(f.fromPitch, f.pitch, w); f.yaw = lerp(f.fromYaw, f.yaw, w); } else if (f.how === 'settle') { f.how = 'pose'; f.age = 9; }
+      }
+      (i ? J.footL : J.footR).copy(f.at); turn(f.pitch, f.yaw, 0, i ? J.footLQ : J.footRQ); (i ? J.kneeL : J.kneeR).set(-Math.sin(f.yaw) + s * 0.2, 0.3, -Math.cos(f.yaw));
+    }
+  }
+
+  // ───────────── upper body
+  /** Running at `speed`; without the legs. Lowest over the standing foot, highest between two steps; hips and shoulders turn against each other. */
+  function run(p: Pose, speed: number) {
+    const k = clamp01(speed / 5.8), w = runW, f = TAU * phase, mid = f - TAU * stride.duty / 2, sw = Math.cos(f), air = 1 - (0.55 * (0.5 + 0.5 * Math.cos(2 * mid)) + 0.45 * Math.abs(Math.cos(mid))), set = (key: Key, x: number) => { p[I[key]] += (x - p[I[key]]) * w; };
+    const j = 0.35 + 0.65 * k; set('hy', -0.15 - 0.03 * k + 0.18 * j * air); set('hx', 0.036 * Math.cos(mid)); set('hz', 0.05 * k); set('hp', -0.12 - 0.44 * k - 0.1 * Math.max(0, speed / 7 - 1) - drive); set('hw', 0.44 * j * sw); set('hr', 0.16 * j * Math.cos(mid));
+    set('cp', -0.07 - 0.17 * k - 0.07 * (1 - air) * k); set('cw', -0.88 * j * sw); set('cr', -0.21 * j * Math.cos(mid)); set('np', 0.03 - 0.07 * k * Math.cos(2 * mid - 0.9)); set('nw', -0.05 * sw); set('nr', 0.1 * j * Math.cos(mid - 0.6));
+    // the free arm: elbow bent, fist up to the chin and far back past the hip
+    const s = Math.cos(f - 0.12), fore = Math.max(0, s), rear = Math.max(0, -s); set('lx', -0.4 + 0.2 * fore - 0.05 * rear); set('ly', 0.04 + 0.26 * fore + 0.1 * rear); set('lz', -0.06 - 0.34 * j * s + 0.04 * rear); set('qx', -0.75); set('qy', -0.35); set('qz', 0.9);
+    set('tall', 0.75 * k * (air * 2 - 1)); set('live', 1); set('glad', 0); set('two', 0);
+  }
+  /** The blade in a cut that travels on the screen along (ux, uy): from behind the body, forwards, out on the other side. f in degrees, 0 = straight ahead. From the hero of the guards; here the hips stay with the legs and the chest does it all. */
+  function swing(p: Pose, ux: number, uy: number, f: number, big: number) {
+    const s = Math.sin(f * RAD), k = Math.cos(f * RAD); let ox = -uy, oy = ux; if (ox * 0.6 + oy * 0.8 < 0) { ox = -ox; oy = -oy; }
+    p[I.dx] = ux * s + ox * 0.52 * k; p[I.dy] = uy * s + oy * 0.52 * k; p[I.dz] = -0.85 * k; const h = Math.sin(lim(f * 0.72, 90) * RAD);
+    p[I.rx] = 0.14 + ux * h * 0.46 + ox * 0.16; p[I.ry] = 0.32 + uy * h * 0.42 + oy * 0.14; p[I.rz] = -0.32 - 0.32 * Math.max(0, Math.cos(f * 0.8 * RAD)) + (f < -60 ? 0.12 : 0);
+    p[I.hw] = p[I.hw] * 0.6 - ux * h * 0.28 * big; p[I.cw] = p[I.cw] * 0.25 - ux * h * 0.85 * big; p[I.cp] += uy * h * 0.42 * big; p[I.hp] += uy * h * 0.12 * big; p[I.cr] -= ux * h * 0.24 * big; p[I.nw] = -ux * h * 0.22; p[I.nr] -= ux * h * 0.1;
+    p[I.px] = 0.9; p[I.py] = -0.35 - uy * h * 0.5; p[I.pz] = 0.4; p[I.lx] = -0.52 - 0.06 * h * ux; p[I.ly] = 0.16 - 0.2 * h * uy; p[I.lz] = 0.05 + 0.3 * h * ux; p[I.qx] = -1; p[I.qy] = -0.2; p[I.qz] = 0.5;
+  }
+  function pose(v: RoadView, p: Pose, t: number, speed: number) {
+    const H = v.hero, k = clamp01(H.k), since = H.since; p.set(READY); p[I.hy] += 0.008 * Math.sin(t * 2.4);
+    if (v.at === 'cheer' && H.act === 'won') { flourish(p, since); return; } if (H.act === 'won') { finish(p, since, t); return; }
+    run(p, speed);
+    if (guard > 0.001) { add(p, GUARD, guard); p[I.ly] += push.x * 0.1; p[I.lz] += push.x * 0.5; }
+    if (aside > 0.01) { const d = asideTo; if (d < 0) mirror(p); add(p, LEAP, aside); if (d < 0) mirror(p); add(p, LEAP_ARMS[d > 0 ? 0 : 1], aside * (1 - guard)); p[I.tilt] = -d * 0.3 * aside; p[I.up] = 0.13 * aside; p[I.nr] += d * 0.12 * aside; }
+    switch (H.act) {
+      case 'jump': { const w = quick(since / 0.05); add(p, PUSH, w); add(p, FLY, quick((k - 0.16) / 0.2)); add(p, REACH, ease((k - 0.66) / 0.26)); p[I.tilt] += 0.13 * Math.sin(TAU * between(k, 0.08, 0.92)) - lim(vx / 9, 1) * 0.3; p[I.ly] += 0.05 * Math.sin(t * 15) * bump(k); const kick = bump((k - 0.2) / 0.6) * 0.04 * Math.sin(t * 24); p[I.az] += kick; p[I.bz] -= kick; break; }
+      case 'duck': { add(p, KNEES, quick(since / 0.1)); const j = Math.sin(t * 43) * 0.009 + Math.sin(t * 27) * 0.008; p[I.hy] += j; p[I.hr] += 0.03 * Math.sin(t * 8.5); p[I.cr] += 0.05 * Math.sin(t * 8.5 + 0.7); p[I.ly] -= j * 2; p[I.dy] += 0.05 * Math.sin(t * 11); p[I.tilt] -= lim(vx / 9, 1) * 0.2; break; }
+      case 'slash': slash(p, since, H.degrees); break;
+      case 'raise': add(p, RAISE, quick(since / 0.12)); p[I.rx] += 0.014 * Math.sin(t * 47); p[I.ry] += 0.014 * Math.sin(t * 53); break;
+    }
+    if (trip > 0.001) stumble(p, trip, 1 - H.stumble, t);
+  }
+  /** Three ways to be caught out; never a fall: arms like windmills, big eyes, a few wild steps, and he has himself again. `x` 0..1 through it. */
+  function stumble(p: Pose, w: number, x: number, t: number) {
+    const s = x * 0.6, f = s * 17, turnR = f, turnL = f + 2.2, shock = tripKind === 'bolt' || tripKind === 'spark' ? 1 - ease((x - 0.12) / 0.2) : 0, bonk = tripKind === 'blade' ? 1 - ease(x / 0.45) : 0, put = (key: Key, y: number, k = w) => { p[I[key]] += (y - p[I[key]]) * k; };
+    put('live', 0); put('two', 0); put('hy', -0.17 + 0.05 * Math.sin(f)); put('hp', -0.62 + 0.75 * x + 0.8 * bonk); put('cp', -0.42 + 0.8 * x + 0.35 * bonk); put('cr', 0.34 * Math.sin(f * 0.62)); put('hr', -0.2 * Math.sin(f * 0.62)); put('cw', 0.35 * Math.sin(f * 0.62 + 1)); put('np', -0.12 + 0.55 * bonk + 0.25 * Math.sin(f)); put('nr', 0.34 * Math.sin(f * 0.8)); put('nw', 0.25 * Math.sin(f * 0.62 + 2));
+    put('rx', 0.52 + 0.08 * Math.sin(turnR)); put('ry', 0.42 + 0.38 * Math.sin(turnR)); put('rz', -0.05 - 0.4 * Math.cos(turnR)); put('dx', 0.62); put('dy', 0.35 + 0.75 * Math.sin(turnR)); put('dz', -0.75 * Math.cos(turnR)); put('px', 1); put('py', -0.2); put('pz', 0.3);
+    put('lx', -0.56 - 0.08 * Math.sin(turnL)); put('ly', 0.42 + 0.4 * Math.sin(turnL)); put('lz', -0.05 - 0.42 * Math.cos(turnL)); put('qx', -1); put('qy', -0.2); put('qz', 0.3); p[I.tilt] += 0.16 * w * Math.sin(f * 0.62);
+    if (shock > 0) { const z = shock * w, r = Math.sin(t * 95) * 0.05; put('rx', 0.62 + r, z); put('ry', 0.62 - r, z); put('rz', -0.02, z); put('lx', -0.62 + r, z); put('ly', 0.6 + r, z); put('lz', -0.02, z); put('hp', 0.05 + r, z); put('cp', 0.12, z); put('tall', 1, z); p[I.nr] += r * 4 * z; }
+  }
+  /** A slash on the run: wound up at once, through the light at `land`, far out, and back to the player's own sword. */
+  function slash(p: Pose, x: number, degrees: number) {
+    const l = SWING.land, out = l + 0.13, ux = Math.cos(degrees * RAD) * left, uy = Math.sin(degrees * RAD), far = 128 - 52 * Math.max(0, -uy) ** 2; if (x >= out) return;
+    const f = x < l ? -118 * (1 - between(x, 0.012, l) ** 2) : far * (1 - (1 - between(x, l, out)) ** 2.4); swing(p, ux, uy, f, 1.25); p[I.live] = 0; p[I.up] += 0.05 * bump(x / out); p[I.tall] += 0.5 * bump(x / l) - 0.4 * bump((x - l) / 0.12); p[I.tilt] -= ux * 0.1 * bump(x / out);
+  }
+  /** The recruit is over the wall: down, up with a turn of the wrist that draws two circles of light, and into the blocks. */
+  function flourish(p: Pose, x: number) {
+    const a0 = 0.16, a1 = 0.78, air = Math.sin(Math.PI * between(x, a0, a0 + 0.42)); p.set(READY); toward(p, COIL, ease(x / a0)); if (x > a0) toward(p, JOY, over((x - a0) / 0.2)); p[I.up] = 0.34 * air; p[I.ay] += 0.2 * air; p[I.by] += 0.26 * air; p[I.ap] -= 0.8 * air; p[I.bp] -= 0.9 * air; p[I.tall] += 0.7 * air - 0.6 * bump(between(x, a0 + 0.38, a0 + 0.56));
+    if (x > a0 * 0.6 && x < a1 + 0.12) { const g = (70 + 720 * ease(between(x, a0 * 0.6, a1))) * RAD, w = ease(between(x, a0 * 0.6, a0 + 0.06)) * (1 - ease(between(x, a1, a1 + 0.12))), s = Math.sin(g), o = Math.cos(g), put = (key: Key, y: number) => { p[I[key]] += (y - p[I[key]]) * w; }; put('dx', o); put('dy', s); put('dz', -0.22); put('rx', 0.6 + 0.07 * o); put('ry', 0.5 + 0.08 * s); p[I.cw] -= 0.12 * o * w; }
+    toward(p, SET, ease(between(x, 0.98, CHEER - 0.12))); p[I.glad] = x < CHEER * 0.75 ? 1 : 0;
+  }
+  /** The gate: he stands, breathes in, and up goes the sword. */
+  function finish(p: Pose, x: number, t: number) {
+    if (x < 0.5) toward(p, COIL, ease(between(x, 0.3, 0.5))); else { p.set(COIL); toward(p, PROUD, over(between(x, 0.5, 0.86))); const h = bump(between(x, 0.5, 0.92)); p[I.up] = 0.2 * h; p[I.ay] += 0.12 * h; p[I.by] += 0.16 * h; p[I.tall] = 0.8 * h * h - 0.5 * bump(between(x, 0.9, 1.08)); }
+    if (x > 0.9) { const s = ease((x - 0.9) / 0.5); p[I.hr] += 0.04 * Math.sin(t * 2.6) * s; p[I.nr] += 0.09 * Math.sin(t * 2.6) * s; p[I.hy] += 0.012 * Math.sin(t * 5.2) * s; p[I.dx] += 0.09 * Math.sin(t * 2.6 + 0.5) * s; }
+  }
+  function mirror(p: Pose) { for (const i of MIRROR) p[i] = -p[i]; for (let i = 0; i < 5; i++) { const s = i === 0 || i === 4 ? -1 : 1, x = p[I.ax + i]; p[I.ax + i] = p[I.bx + i] * s; p[I.bx + i] = x * s; } }
+
+  function update(v: RoadView, _t: number, dt: number) {
+    const H = v.hero, t = v.time, begun = !Number.isNaN(clock) && t >= clock, step = begun ? Math.min(0.06, t - clock) : 0, since = H.since, yaw = H.yaw + Math.PI, co = Math.cos(yaw), si = Math.sin(yaw); clock = t;      // the game's own time: slow motion and hit-stop bend it
+    let mx = H.x - wasX, mz = H.z - wasZ; const jumped = !begun || Math.hypot(mx, mz) > 1.6; wasX = H.x; wasZ = H.z; if (jumped) { mx = mz = 0; vx = 0; pace = H.speed; runW = H.speed > 0.4 ? 1 : 0; act = ''; for (const f of feet) { f.how = 'pose'; f.age = 9; } }
+    if (step > 1e-5) { const k = 1 - Math.exp(-40 * step); vx += ((mx * co - mz * si) * left / step - vx) * k; drive = damp(drive, lim((H.speed - pace) / step * 0.004, 0.22), 9, step); pace = damp(pace, H.speed, 22, step); }
+    root.position.set(H.x, H.y, H.z); root.rotation.y = yaw; root.updateMatrix();
+    const inFight = v.at === 'fight', settled = H.speed < 1.3 || (H.act !== 'move' && H.act !== 'dash' && H.speed < 3); if (!inFight) inArena = false; else if (settled || jumped) inArena = true;
+    arena = jumped ? (inArena ? 1 : 0) : clamp01(arena + (inArena ? step / (H.act === 'move' ? 0.3 : 0.09) : -step / (v.at === 'cheer' ? 0.14 : 0.2))); if (inFight) fight(v, _t, dt);
+
+    // ── the player's own sword, or one carried up and to the side
+    const s = v.sword; let live = 0;
+    if (s && !s.trouble) {
+      const want = left < 0 ? 180 - s.angle : s.angle, kx = lim((s.hilt.x * left - 0.35) * 0.42, 0.24), ky = Math.max(-0.12, Math.min(0.2, (s.hilt.y + 0.4) * 0.42)); live = 1;
+      handX = seen ? damp(handX, kx, 40, dt) : kx; handY = seen ? damp(handY, ky, 40, dt) : ky; ang = seen ? ang + wrapDeg(want - ang) * (1 - Math.exp(-55 * dt)) : want; seen = true;
+    } else { const want = 46 + 9 * runW * Math.sin(TAU * phase * 2 - 0.8) + 8 * runW * Math.cos(TAU * phase) - 30 * aside * asideTo; ang += wrapDeg(want - ang) * (1 - Math.exp(-16 * step)); handX = damp(handX, 0, 6, dt); handY = damp(handY, 0, 6, dt); }
+
+    // ── caught out: by what?
+    trip = damp(trip, H.stumble > 0 ? ease(H.stumble * 2.6) : 0, 40, step); if (trip < 0.004) trip = 0;
+    if (H.stumble > 0) { if (!tripKind) { tripKind = 'web'; let age = 9; for (const o of v.things) if (o.state === 'hit' && o.since < age) { age = o.since; tripKind = o.kind; } nod.kick(tripKind === 'blade' ? 9 : -6); land.kick(-1.8); } } else tripKind = '';
+    // ── the clock of the legs: the left foot is down at 0, the right one at 0.5, whatever the speed; the step is as long as it has to be
+    phase = (t * FEET / 2 + (left > 0 ? 0.5 : 0)) % 1; const pace_ = Math.max(0.3, pace); stride.cycle = pace_ * 2 / FEET; stride.touch = Math.min(stride.cycle * 0.62, lerp(0.26, 0.74, clamp01(pace_ / 6.4) ** 0.6) * (1 - 0.25 * trip)); stride.duty = stride.touch / stride.cycle;
+    const moving = H.speed > 0.25 && (!inArena || H.act === 'move'); runW = damp(runW, moving ? 1 : 0, 14, step);
+    const lateral = Math.abs(vx) > 2.4 && moving && H.act !== 'jump' && H.act !== 'duck'; if (lateral) asideTo = Math.sign(vx); aside = clamp01(aside + (lateral ? step / 0.045 : -step / 0.09));
+    const why = H.act === 'jump' || H.y > 0.02 ? 'jump' : H.act === 'duck' ? 'duck' : lateral && aside > 0.3 ? 'dash' : '', free = why !== '' || (!moving && (inArena && arena > 0.5 && H.act !== 'move' || v.at === 'cheer' && since < 1 || H.act === 'won' && since > 0.45));
+    if (!why && wasFree && moving) { if (wasFree === 'jump') { land.kick(-3); puffs(0.1, -0.1, 1.5, 0, 6, 0.17, true); } else if (wasFree === 'dash') { land.kick(-1.5); puffs(asideTo * 0.16, 0, asideTo * 1.4, -1, 4, 0.16); } else land.kick(1.6); }
+    if (why && why !== wasFree) { if (why === 'jump') puffs(0, 0.1, 0.6, -2, 5, 0.17); else if (why === 'dash') puffs(-asideTo * 0.2, 0.15, -asideTo * 2, -1.2, 4, 0.17); else { land.kick(-1.5); puffs(0, -0.1, 0.4, -2, 4, 0.18); } } wasFree = why;
+    if (H.act === 'duck' && H.speed > 1 && (trail -= step) < 0) { trail = 0.028; const d = Math.sin(t * 300) > 0 ? 1 : -1; puffs(d * 0.22, -0.02, d * 0.7, -2.4, 1, 0.16); }
+
+    // ── a new act: keep what is left of the pose before and let it fade
+    const slashing = H.act === 'slash', done = slashing && since >= SWING.land + 0.13, name = v.at === 'cheer' ? 'cheer' : H.act === 'dash' ? 'move' : done ? 'over' : H.act, first = act === '', fresh = name !== act || slashing && since < prevSince - 0.02, before = act; prevSince = since;
+    if (fresh) { act = name; fadeTime = done ? 0.15 : slashing ? 0.05 : name === 'jump' ? 0.05 : name === 'duck' ? 0.07 : name === 'won' ? 0.16 : before === 'duck' ? 0.12 : 0.13; if (slashing && !done) struck = false; }
+    guard = damp(guard, H.shield && !slashing && H.act !== 'special' ? 1 : 0, H.shield && !slashing ? 32 : slashing ? 60 : 16, step); if (guard < 0.004) guard = 0;
+    const p = now; pose(v, p, t, pace); if (inArena) for (let i = 0; i < 2; i++) { const f = i ? K.footL : K.footR, o = i ? I.bx : I.ax; p[o] = f.x; p[o + 1] = f.y - ankle; p[o + 2] = f.z; e.setFromQuaternion(i ? K.footLQ : K.footRQ, 'YXZ'); p[o + 3] = e.x; p[o + 4] = e.y; }
+    if (fresh) { for (let i = 0; i < N; i++) off[i] = first ? 0 : last[i] - p[i]; for (const i of ARMS) off[i] = 0; fade = first ? 0 : 1; }
+    fade = Math.max(0, fade - step / fadeTime); const rest = fade * fade * (3 - 2 * fade); if (rest > 0) for (let i = 0; i < N; i++) p[i] += off[i] * rest; last.set(p);
+    if (!struck && since >= SWING.land) { struck = true; hot = 0.75; } if (H.act === 'special' && since >= SPECIAL.land && since < SPECIAL.land + 0.1) hot = 1; hot *= Math.exp(-9 * step);
+
+    // ── weight: things that swing after the move
+    land.to(0, step); push.to(0, step); hitS.to(0, step); bank.to(moving ? lim(vx / 8.5, 1.1) : 0, step); nod.to(0, step); if (!wasUp && H.y > 0.02) land.kick(0.8); wasUp = H.y > 0.02;
+    const g = (k: Key) => p[I[k]], own = lim(H.lean * left, 1) * (1 - 0.5 * runW), dip = Math.max(-0.17, Math.min(0.12, land.x));
+    // ── the whole figure; before the feet, because they have to find the ground from it
+    const st = 1 + 0.07 * g('tall') + dip * 0.35, middle = 0.5; turn(0, g('spin'), 0, J.turn); q.setFromAxisAngle(c.set(0, 0, 1), g('tilt') - bank.x * 0.1); J.turn.premultiply(q); a.set(0, middle, 0).applyQuaternion(J.turn);
+    J.size.set(left / Math.sqrt(st), st, 1 / Math.sqrt(st)); J.at.set(-a.x * left, middle - a.y + g('up'), -a.z); if (left < 0) { J.turn.y *= -1; J.turn.z *= -1; }
+    const share = ease(arena); body.position.copy(J.at).lerp(K.at, share); body.quaternion.copy(J.turn).slerp(K.turn, share); body.scale.copy(J.size).lerp(K.size, share); body.updateMatrix();
+    legs(p, free, moving, pace, step);
+    // ── hips, chest, head
+    J.hips.copy(hipsRest).add(a.set(g('hx') + own * 0.07, g('hy') + dip, g('hz') + push.x * 0.2)); turn(g('hp') + dip * 0.7, g('hw'), g('hr') - own * 0.06 - bank.x * 0.16, hipsQ); J.hipsQ.copy(hipsQ);
+    turn(g('cp') + dip * 0.9 + push.x * 0.2 + 0.02 * Math.sin(t * 2.4) * (1 - runW), g('cw'), g('cr') - own * 0.07 - bank.x * 0.12, J.chestQ); chestQ.copy(hipsQ).multiply(J.chestQ); chestAt.copy(chestOn).applyQuaternion(hipsQ).add(J.hips);
+    turn(g('np') + nod.x * 0.05 - dip * 1.1, g('nw') - bank.x * 0.12, g('nr') + bank.x * 0.06 - own * 0.04, q); J.headQ.copy(chestQ).invert().multiply(q);
+    // ── the sword: the pose, or the player's own angle in a plane parallel to the picture; it goes up and down with the steps
+    const flat = clamp01(g('live')), r = ang * RAD, ux = Math.cos(r), uy = Math.sin(r), beat = runW * (1 - 0.45 * live); D.set(g('dx'), g('dy'), g('dz')).normalize(); G.set(g('rx'), g('ry'), g('rz'));
+    if (flat > 0.001) {
+      const lay = 0.26 * Math.max(0, uy); let x = hold(ang, 0) + handX, y = hold(ang, 1) + handY - 0.13 * runW * Math.max(0, ux); const fr = ease((Math.abs(wrapDeg(ang + 113)) - 14) / 16), k = Math.max(0, Math.min(BLADE, -x * ux + (0.57 - y) * uy)), ex = x + ux * k, ey = y + uy * k - 0.57, far = Math.hypot(ex, ey) || 1e-3;
+      if (far < 0.42) { x += ex / far * (0.42 - far) * fr; y += ey / far * (0.42 - far) * fr; }                                              // the blade stays clear of the head
+      const pump = Math.cos(TAU * phase + 0.35); G.lerp(a.set(x + 0.03 * beat * pump, y + 0.035 * beat * Math.cos(2 * TAU * phase - 1.2), -0.4 + 0.13 * beat * pump), flat); D.lerp(a.set(ux + (left > 0 ? 0.45 : -0.25) * lay * (1 - runW), uy, -0.16 - lay - 0.16 * runW * (1 - live) + 0.1 * beat * pump).normalize(), flat); if (D.lengthSq() < 0.01) D.copy(a); D.normalize();
+    }
+    L.set(g('lx'), g('ly'), g('lz')); if (fresh) { offR.copy(handR).sub(G); offL.copy(handL).sub(L); offD.setFromUnitVectors(D, edge); if (first) { offR.set(0, 0, 0); offL.set(0, 0, 0); offD.identity(); } }
+    if (rest > 0) { G.addScaledVector(offR, rest); L.addScaledVector(offL, rest); D.applyQuaternion(q.slerpQuaternions(NONE, offD, rest)); } handR.copy(G); handL.copy(L); edge.copy(D); G.add(chestAt); L.add(chestAt);
+    if (arena < 1) {                                                                                                                          // the tip stays above the ground
+      const tall = body.scale.y, y = G.y * tall + body.position.y + H.y, least = (LOW - y) / ((GRIP + blade.length) * tall); if (D.y < least) { const f = Math.hypot(D.x, D.z), w = Math.sqrt(Math.max(0, 1 - least * least)); if (f > 0.05) D.set(D.x / f * w, least, D.z / f * w); else D.set(w * 0.8, least, -w * 0.6); D.normalize(); }
+    }
+    const two = clamp01(g('two')); if (two > 0) L.lerp(a.copy(G).addScaledVector(D, -0.135), two); J.grip.copy(G); J.free.copy(L); J.blade.copy(D);
+    for (let i = 0; i < 2; i++) { const S = i ? J.armL : J.armR; S.set(i ? -shoulder.x : shoulder.x, shoulder.y, shoulder.z).applyQuaternion(chestQ).add(chestAt); a.copy(i ? L : G).sub(S); S.addScaledVector(a, Math.min(0.15, Math.max(0, a.length() - 0.5) * 0.4) / Math.max(1e-3, a.length())); }      // shoulders give a little when the hand is far
+    J.elbowR.set(g('px'), g('py'), g('pz')); J.elbowL.set(g('qx'), g('qy'), g('qz')); J.shield.set(-0.06 * left, 1.02 + g('hy') * 0.5, -0.72 + push.x * 0.35);
+    // the free hand as the road wants it: along the forearm, or around the handle
+    twoBones(J.armL, J.free, LU, LF, J.elbowL, n.arm_L, n.fore_L); J.handQ.copy(n.fore_L.quaternion); if (two > 0.01) { grab(n.hand_L, J.free, J.blade, n.fore_L.position); J.handQ.slerp(n.hand_L.quaternion, two); }
+    if (share > 0) { J.elbowR.normalize().multiplyScalar(0.3); J.elbowL.normalize().multiplyScalar(0.3); mixJoints(J, K, share, feet[0].how === 'pose' && feet[1].how === 'pose' ? share : 0); }
+    for (let i = 0; i < 3; i++) {                                                                                                              // and whoever moves it, the tip stays above the ground
+      const far = GRIP + Math.max(blade.length, BLADE), y = a.copy(J.grip).addScaledVector(J.blade, far).applyMatrix4(body.matrix).y + H.y; if (y > LOW * 0.5) break; J.blade.y += (LOW - y) / far; J.blade.normalize();
+    }
+
+    // ── bones
+    n.hips.position.copy(J.hips); n.hips.quaternion.copy(J.hipsQ); n.chest.position.copy(chestOn); n.chest.quaternion.copy(J.chestQ); n.head.quaternion.copy(J.headQ);
+    twoBones(J.armR, J.grip, LU, LF, J.elbowR, n.arm_R, n.fore_R); grab(n.hand_R, J.grip, J.blade, n.fore_R.position); twoBones(J.armL, J.free, LU, LF, J.elbowL, n.arm_L, n.fore_L); n.hand_L.position.copy(J.free); n.hand_L.quaternion.copy(J.handQ);
+    for (let i = 0; i < 2; i++) {
+      const at = i ? J.footL : J.footR, fq = i ? J.footLQ : J.footRQ, f = i ? n.foot_L : n.foot_R; f.position.copy(at); f.quaternion.copy(fq); a.set(i ? -hip.x : hip.x, hip.y, hip.z).applyQuaternion(J.hipsQ).add(J.hips);
+      twoBones(a, at, LT, LS, i ? J.kneeL : J.kneeR, i ? n.thigh_L : n.thigh_R, i ? n.shin_L : n.shin_R); e.setFromQuaternion(fq, 'YXZ'); q.setFromAxisAngle(c.set(0, 1, 0), e.y); face(i ? n.shin_L : n.shin_R, q); face(i ? n.thigh_L : n.thigh_R, q);
+    }
+    if (n.shield.scale.x) {                                                                                                                    // claw shield: on the outside of the free forearm
+      a.copy(n.fore_L.position).sub(J.free).normalize(); b.set(1, 0.1, -0.55); b.addScaledVector(a, -b.dot(a)).normalize(); c.crossVectors(b, a); n.shield.quaternion.setFromRotationMatrix(M.makeBasis(b, a, c)); n.shield.position.copy(n.fore_L.position).lerp(J.free, 0.5).addScaledVector(b, -0.11);
+    }
+    if (n.tail.scale.x) { n.tail.rotation.set(dip + 0.12 * runW * Math.sin(TAU * phase * 2), 0.12 * Math.sin(t * 1.6) + bank.x * 0.5 - g('cw') * 0.4, 0.06 * Math.sin(t * 2.1) + bank.x * 0.2); n.tailtip.rotation.set(0, 0, 0.18 * Math.sin(t * 2.1 - 0.8) + bank.x * 0.3); }
+    if (n.wing_R.scale.x) { const flap = 0.1 * Math.sin(t * 2.6) + (H.y > 0.02 || g('up') > 0.1 ? 0.5 * Math.sin(t * 34) : 0.1 * runW * Math.sin(TAU * phase * 2)); n.wing_R.rotation.set(0, -0.15 - flap, flap * 0.5); n.wing_L.rotation.set(0, 0.15 + flap, -flap * 0.5); }
+
+    // ── eyes
+    const happy = share > 0.5 ? tw.glad_R.scale.x > 0.5 : g('glad') > 0.5; show(n.eye_R, !happy); show(n.eye_L, !happy); show(n.glad_R, happy); show(n.glad_L, happy);
+    eyes = damp(eyes, trip > 0.3 ? 1.25 : t % 3.9 < 0.12 ? 0.12 : slashing || H.act === 'raise' ? 0.7 : 1, 40, dt); if (!happy) n.eye_R.scale.y = n.eye_L.scale.y = share > 0.5 ? tw.eye_R.scale.y : eyes;
+
+    // ── the light he has gathered: in the blade, in his lamps, on his chest
+    power = damp(power, v.light, 5, dt); const full = v.light >= 0.995, hum = full ? 0.5 + 0.5 * Math.sin(t * 7) : 0, want = H.act === 'raise' ? 0.25 + 0.4 * clamp01(H.k) : H.act === 'special' ? 0.7 - 0.7 * ease((since - SPECIAL.len * 0.62) / (SPECIAL.len * 0.36)) : full ? 0.2 + 0.08 * hum : Math.min(0.03, 0.45 * power - 0.4); grow = damp(grow, want, want > grow ? 18 : 8, step);
+    long = damp(long, slashing && !done ? 0.16 : 0, 32, step); const pulse = 1 + 0.03 * Math.sin(t * 31) * grow, reach = lerp(BLADE * (0.86 + 0.62 * Math.max(0, grow) + long + 0.16 * power) * pulse, twin.hilt.distanceTo(twin.tip) || BLADE, share);
+    blade.update(t, grow, worn.spark, Math.max(hot, 0.12 * power + 0.14 * hum), reach / BLADE / pulse - 1 - 0.62 * grow, warm > 0);
+    sword.position.copy(J.grip).addScaledVector(J.blade, GRIP); a.set(0, 0.35, 1); if (Math.abs(J.blade.z) > 0.8) a.set(0.2, 1, 0.3); c.crossVectors(J.blade, a).normalize(); a.crossVectors(c, J.blade); sword.quaternion.setFromRotationMatrix(M.makeBasis(c, J.blade, a));
+
+    // ── shield: smaller on the run, on the free arm
+    shieldAge = H.shield ? shieldAge < 0 ? 0 : shieldAge + step : -1; bowl.position.copy(J.shield); bowl.scale.setScalar(lerp(0.66, 1, share));
+    if (shieldAge >= 0) for (const o of v.things) if (o.kind === 'spark' && o.state === 'passed' && o.since < step * 1.5) { push.kick(3.4); hitS.kick(16); }
+    energy.update(t, slashing || H.act === 'special' ? -1 : shieldAge, clamp01(hitS.x), 0, step, warm > 0);
+    root.updateWorldMatrix(true, true);
+    rig.guard.setFromMatrixPosition(bowl.matrixWorld); rig.hilt.set(0, 0, 0).applyMatrix4(sword.matrixWorld); rig.tip.set(0, blade.length, 0).applyMatrix4(sword.matrixWorld); rig.chest.set(0, 0.18, 0).applyMatrix4(n.chest.matrixWorld);
+
+    // ── cape, crest, dust, light on the armour
+    cape.update(n.chest, n.hips, n.head, n.fore_L, n.hand_L, root, left, runW * clamp01(pace / 5), t, step); dust.update(step, warm > 0); if (warm > 0) warm--;
+    a.setFromMatrixPosition(n.head.matrixWorld); if (step > 0) { b.copy(headWas).applyMatrix4(M.copy(n.head.matrixWorld).invert()); if (b.lengthSq() > 4) b.set(0, 0, 0); plumeX.to(lim(b.z / step * 0.03 + b.y / step * 0.13, 0.6), step); plumeZ.to(lim(-b.x / step * 0.085, 0.6), step); } headWas.copy(a); n.plume.rotation.set(plumeX.x, 0, plumeZ.x);      // where the head was, as the head sees it now
+    const zapped = H.act === 'hurt' && !tripKind ? Math.exp(-since * 9) : tripKind === 'cable' ? Math.exp(-since * 9) : (tripKind === 'bolt' || tripKind === 'spark') && H.stumble > 0.6 ? 0.6 + 0.4 * Math.sin(t * 60) : 0, blink = H.safe && H.act !== 'hurt' && H.act !== 'raise' && H.act !== 'special' ? 0.16 + 0.16 * Math.sin(t * 21) : 0;
+    paint.emissive.copy(zapped > 0.05 ? GOLD : BLUE); paint.emissiveIntensity = zapped > 0.05 ? zapped * 0.8 : Math.max(blink, 0.16 * grow, 0.1 * hot, 0.05 * hum); lamps?.color.copy(WHITE).multiplyScalar(0.4 + 1.1 * power + 0.5 * hum);
+    glow.mesh.position.set(0, 0.16, 0).applyMatrix4(n.chest.matrixWorld).applyMatrix4(M.copy(root.matrixWorld).invert()); glow.set(0.9 * power + 0.45 * hum);
+  }
+  wear([]); return rig;
+};
+export default make;
