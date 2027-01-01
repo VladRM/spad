@@ -54,7 +54,7 @@ const make: MakeActor = async (kit) => {
   /** The curtain hangs where the rules have it, whatever he does; its light lies on the road. `off`: he has slipped aside. */
   const fire = (w: One, f: Frame, reach: number, empty: number, off: number) => {
     if (hung >= curtains.length) return; const curtain = curtains[hung++]; if (off > 0) MOUTH.lerp(A.set(0, 1.4, w.z - 0.8), off); curtain.set(MOUTH, 0.17 * SIZE, reach, empty, f.hero, w.hole, f.t, hash(w.id, 9)); if (reach < 0.3 || empty > 3) return; const k = 1 - empty / 3.5, dim = 0.85 + 0.15 * Math.sin(f.t * 23);
-    for (const s of [-1, 1]) { kit.under.floor(Ink.glow, s * 2.1, MOUTH.z - 0.9, 3.6, 5.5, AMBER, 0.55 * k * dim * clamp(reach / 2), 0.1, 0, 0, 0.06); kit.under.spot(Ink.glow, A.set(s * 2.3, 1.2, MOUTH.z + 0.5), 1.9, FLAME, 0.42 * k * dim * clamp(reach / 2)); }
+    for (const s of [-1, 1]) { kit.under.floor(Ink.glow, s * 2.1, MOUTH.z - 0.9, 4.2, 6.5, AMBER, 0.72 * k * dim * clamp(reach / 2), 0.1, 0, 0, 0.06); kit.under.spot(Ink.glow, A.set(s * 2.3, 1.2, MOUTH.z + 0.5), 1.9, FLAME, 0.42 * k * dim * clamp(reach / 2)); }
   };
   return {
     kinds: ['puff'],

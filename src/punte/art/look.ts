@@ -1,5 +1,5 @@
 /** What the way to the gate is made of: stone in the light of golden lanterns, wet paving that mirrors them, and the bridge that carries the look of the fight (src/carabus) over into this world. */
-import { MeshStandardMaterial, type Group, type Material, type Mesh, type Vector3 } from 'three';
+import { MeshBasicMaterial, MeshStandardMaterial, type Group, type Material, type Mesh, type Vector3 } from 'three';
 import { srgb } from '../../comun/load.ts';
 import { stone } from '../../dans/art/look.ts';
 import { SLAB } from '../tuning.ts';
@@ -7,11 +7,16 @@ import { SLAB } from '../tuning.ts';
 /** Half of the road between the walls; middle of the walls; a lantern on every second slab. */
 export const HALF = 3.7, WALL = 4.05, POST = SLAB * 2, FIRST = SLAB * 1.5;
 export const MAUVE = ['#9789a2', '#8a7c98', '#a093a8', '#7f728f'].map(srgb), DARK = srgb('#6a5d7e'), GOLD = srgb('#d9a23a'), BRONZE = srgb('#a87b4f'), WOOD = srgb('#8a5a3c');
-export const light = { glow: { value: 0.9 }, /** 0 the bridge .. 1 the gate: the paving grows darker and wetter */ late: { value: 0 } };
+export const light = { glow: { value: 0.9 }, /** 0 the bridge .. 1 the gate: the paving grows darker and wetter */ late: { value: 0 }, /** clock of the picture, for what sways */ time: { value: 0 } };
 
-/** Stone of the bridge to the gate (src/dans), all its lanterns golden. */
+/** Where wheat grows on the hill (0..1), for the ground and for what stands on it: long plots beside the road, left and right in turn. */
+export const wheatAt = (x: number, z: number) => { const a = Math.abs(x), k = z / 24 + (x > 0 ? 0.5 : 0), f = k - Math.floor(k); return a > 7.2 && a < 17 && f > 0.06 && f < 0.56; };
+
+/** Stone of the bridge to the gate (src/dans), all its lanterns golden; the pools of light lie where the lanterns really stand. */
 export function rock(): MeshStandardMaterial {
-  const m = stone(), before = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uMid = { value: 1e6 }; s.uniforms.uGlow = light.glow; s.uniforms.uHush = { value: 0 }; s.uniforms.uPulse = { value: 0 }; s.vertexShader = s.vertexShader.replace('vAt = (modelMatrix * vec4(position, 1.)).xyz; vUp = normal;', '{ vec4 q_ = vec4(position, 1.);\n#ifdef USE_INSTANCING\nq_ = instanceMatrix * q_;\n#endif\nvAt = (modelMatrix * q_).xyz; } vUp = normal;'); }; m.customProgramCacheKey = () => 'punte-rock'; return m;
+  const m = stone(), before = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uMid = { value: 1e6 }; s.uniforms.uGlow = light.glow; s.uniforms.uHush = { value: 0 }; s.uniforms.uPulse = { value: 0 }; s.vertexShader = s.vertexShader.replace('vAt = (modelMatrix * vec4(position, 1.)).xyz; vUp = normal;', '{ vec4 q_ = vec4(position, 1.);\n#ifdef USE_INSTANCING\nq_ = instanceMatrix * q_;\n#endif\nvAt = (modelMatrix * q_).xyz; } vUp = normal;');
+    s.fragmentShader = s.fragmentShader.replace(/\{ float cell = [\s\S]*?\} \}\n/, `{ float on = uGlow, first = floor((vAt.z - ${FIRST.toFixed(2)}) / ${POST.toFixed(2)}); vec3 pool = vec3(0.);
+      for (int i = 0; i < 2; i++) for (int e = -1; e < 2; e += 2) { vec3 to = vec3(float(e) * ${WALL.toFixed(2)}, 2.1, ${FIRST.toFixed(2)} + (first + float(i)) * ${POST.toFixed(2)}) - vAt; float d = dot(to, to) + .5, l = max(0., dot(normalize(to), normalize(vUp))); pool += vec3(1., .44, .09) * (.55 + 2.4 * l) / (1. + d * .42 + d * d * .035); }\n`); }; m.customProgramCacheKey = () => 'punte-rock'; return m;
 }
 /** Big slabs, a little wet: every lantern draws a long golden streak towards the eye. The pattern is that of the plaza before the gate. */
 export function paving(): MeshStandardMaterial {
@@ -29,19 +34,29 @@ export function paving(): MeshStandardMaterial {
   }; m.customProgramCacheKey = () => 'punte-paving'; return m;
 }
 
-/** Paint for everything else of the way: every face a little uneven, darker towards the ground of its shape, warm on the side of the sun (ahead at the right), a thread of light on its edge. `how`: 'straw' = strokes from top to bottom, 'field' = furrows and grass, 'plank' = strokes along. */
-export function painted(m: MeshStandardMaterial, how: 'wall' | 'straw' | 'field' | 'plank' = 'wall') {
-  m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pW, pO, pN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec4 q_ = vec4(position, 1.); vec3 n_ = normal;\n#ifdef USE_INSTANCING\nq_ = instanceMatrix * q_; n_ = mat3(instanceMatrix) * n_;\n#endif\npW = (modelMatrix * q_).xyz; pN = mat3(modelMatrix) * n_; pO = position; }');
-    const stroke = { wall: 'n2(sp * 7.) * .5 + n2(sp * vec2(2.2, 15.)) * .5', straw: 'n2(vec2(atan(pO.x, pO.z) * 13. + pO.y * .8, pO.y * 1.6)) * .6 + n2(vec2(atan(pO.x, pO.z) * 31., pO.y * 3.)) * .4', plank: 'n2(vec2(pO.x + pO.y, pO.x - pO.y + pO.z) * vec2(9., 9.)) * .6 + n2(pO.xy * 23.) * .4', field: 'n2(sp * 3.) * .5 + n2(sp * 11.) * .5' }[how];
+/** Paint for everything else of the way: every face a little uneven, darker towards the ground of its shape, warm on the side of the sun (ahead at the right), a thread of light on its edge. `how`: 'straw' = strokes from top to bottom, 'field' = meadow and wheat, 'plank' = strokes along, 'leaf' = blades that sway, lit through by the low sun. */
+export function painted(m: MeshStandardMaterial, how: 'wall' | 'straw' | 'field' | 'plank' | 'leaf' = 'wall') {
+  const leaf = how === 'leaf'; m.onBeforeCompile = (s) => {
+    if (leaf) { s.uniforms.uSway = light.time; s.vertexShader = 'uniform float uSway;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <project_vertex>', '{ float o = instanceMatrix[3].x * .35 + instanceMatrix[3].z * .22; transformed.x += position.y * position.y * (.10 * sin(uSway * 1.5 + o) + .04 * sin(uSway * 3.7 + o * 2.3)); }\n#include <project_vertex>'); }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pW, pO, pN;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec4 q_ = vec4(position, 1.); vec3 n_ = ${leaf ? 'vec3(0., 1., 0.)' : 'normal'};\n#ifdef USE_INSTANCING\nq_ = instanceMatrix * q_; n_ = mat3(instanceMatrix) * n_;\n#endif\npW = (modelMatrix * q_).xyz; pN = mat3(modelMatrix) * n_; pO = position; }`);
+    const stroke = { wall: 'n2(sp * 7.) * .5 + n2(sp * vec2(2.2, 15.)) * .5', straw: 'n2(vec2(atan(pO.x, pO.z) * 13. + pO.y * .8, pO.y * 1.6)) * .6 + n2(vec2(atan(pO.x, pO.z) * 31., pO.y * 3.)) * .4', plank: 'n2(vec2(pO.x + pO.y, pO.x - pO.y + pO.z) * vec2(9., 9.)) * .6 + n2(pO.xy * 23.) * .4', field: 'n2(sp * 1.7) * .6 + n2(sp * vec2(7., 3.)) * .4', leaf: '.5' }[how];
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 pW, pO, pN; float h2(vec2 p) { p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 91.7); } float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + 1.), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         { vec3 an = abs(pN); vec2 sp = an.y > max(an.x, an.z) ? pW.xz : an.x > an.z ? pW.zy : pW.xy; float close = smoothstep(70., 12., length(vViewPosition)), g = mix(.5, ${stroke}, close), big = n2(sp * .55 + 3.); diffuseColor.rgb *= ${how === 'straw' ? '.42 + .95 * g' : '.70 + .36 * g'} + .22 * (big - .5);
-        ${how === 'field' ? `vec2 plot = floor(vec2(pW.x * .085 + .3 * n2(pW.xz * .05), pW.z * .052)); float k = h2(plot + 3.), a = k * 3.1, row = .5 + .5 * sin((pW.x * cos(a) + pW.z * sin(a)) * 5.5 + 1.5 * n2(pW.xz * .5)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(1.30, 1.04, .70), vec3(.74, .92, .66), step(.5, fract(k * 7.))), .7); diffuseColor.rgb *= mix(1., .66 + .5 * row, close * step(.25, fract(k * 13.)));` : ''} }`)
+        ${how === 'field' ? `float ax = abs(pW.x), fz = fract(pW.z / 24. + (pW.x > 0. ? .5 : 0.)), edge = .9 * (n2(pW.xz * .9) - .5), crop = smoothstep(6.6, 7.6, ax + edge) * smoothstep(17.8, 16.6, ax + edge) * smoothstep(.03, .07, fz + edge * .03) * smoothstep(.60, .56, fz + edge * .03), row = .5 + .5 * cos(ax * 6.98), wide = n2(pW.xz * .11 + 5.);
+          vec3 green = mix(vec3(.17, .21, .045), vec3(.42, .33, .065), smoothstep(.25, .75, wide * .7 + big * .3)), corn = mix(vec3(.62, .36, .075), vec3(.36, .19, .05), row * close); diffuseColor.rgb *= mix(green, corn, crop) * mix(.22, 1., smoothstep(4.5, 6.2, ax));` : ''} }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        { vec3 wn = normalize(pN), eye = normalize(cameraPosition - pW); float e = pow(1. - abs(dot(wn, eye)), 3.), sun = clamp(dot(wn, normalize(vec3(-.62, .42, .66))) * .75 + .25, 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .52, .26) * sun * .38 + vec3(1., .46, .20) * e * sun * ${how === 'field' ? '.05' : '.16'}; }`);
+        { vec3 wn = normalize(pN), eye = normalize(cameraPosition - pW); float e = pow(1. - abs(dot(wn, eye)), 3.), sun = clamp(dot(wn, normalize(vec3(-.62, .42, .66))) * .75 + .25, 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * vec3(1., .52, .26) * ${{ wall: 'sun * .38', plank: 'sun * .38', straw: '(sun * .30 + sun * sun * .55)', field: 'sun * sun * 1.5', leaf: '(.16 + .50 * smoothstep(.1, .9, pO.y))' }[how]} + vec3(1., .46, .20) * e * sun * ${how === 'field' ? '.05' : leaf ? '0.' : '.16'}; }`);
   }; m.customProgramCacheKey = () => `punte-painted-${how}`; return m;
+}
+
+/** Glass of a lantern (one geometry, a lantern at either wall): deep amber at the edges, and a flame inside that is seen through every pane from the right side. */
+export function flame(): MeshBasicMaterial {
+  const m = new MeshBasicMaterial({ fog: false, toneMapped: false }); m.onBeforeCompile = (s) => {
+    s.uniforms.uT = light.time; s.vertexShader = 'varying vec3 fW, fC;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nfW = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz; fC = (modelMatrix * instanceMatrix * vec4(sign(position.x) * ${WALL.toFixed(2)}, 1.93, 0., 1.)).xyz;`);
+    s.fragmentShader = 'varying vec3 fW, fC; uniform float uT;\n' + s.fragmentShader.replace('#include <color_fragment>', `{ vec3 d = normalize(fW - cameraPosition), q = fC - cameraPosition; q -= d * dot(q, d); float beat = .5 + .3 * sin(uT * 7. + fC.z * 3. + fC.x) + .2 * sin(uT * 13. + fC.z), up = max(0., -q.y); q.y *= q.y < 0. ? .62 : 1.1; float r = length(q) * (1.06 - .12 * beat);
+      diffuseColor.rgb = mix(vec3(.95, .25, .025), vec3(1.15, .56, .10), smoothstep(.34, .12, r)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.5, 1.25, .72), smoothstep(.20, .05, r)); }`); }; m.customProgramCacheKey = () => 'punte-flame'; return m;
 }
 
 /** The fight looks along -z from its own zero. Its gate stands here turned round, so what its shaders read from the world is turned back: same stones, same lights, same mirror images. */

@@ -6,3 +6,4 @@ dist
 *.mp4
 # aceleasi poze ca in references/
 spad-references.zip
+__pycache__

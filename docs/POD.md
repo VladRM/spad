@@ -101,6 +101,7 @@ Regulile, momentele și mărimile au rămas; s-au schimbat modelele (`blender/po
 - **`trolley`** (a doua trecere): interiorul parabolei e luminos (materialul `glow`), cu buză groasă și picior greu; se apleacă mai mult (`LEAN`) și stă cu fața mai spre erou; jerba de scântei e mai mare. **`blaze`**: neschimbat.
 Planșa și varianta dinainte: `arhiva/obstacole-4-5-inainte-2026-12-31/`.
 - **Focul, refăcut** (Vlad: „focul nu are nivelul vizual dorit”; părea făcut din cioburi). `art/fire-look.ts` pictează o dată, la pornire, o mică textură cu limbi de foc curbate; foile din `art/things-fire.ts` o lasă să curgă în sus, fiecare cu viteza ei, limbile se subțiază și se rup. În față jos și crem, în spate înalt și roșu-închis; în jur strălucire, deasupra fum subțire. Pavajul rămâne ars, cu crăpături care se răcesc (`Burn`). Aceeași înfățișare au perdeaua lui `puff` și făclia din nivelul 3. Locul, viteza și momentele sunt neschimbate.
+- **Focul, runda 3**: limbi mai puține, mari, desenate una câte una (`crest` în `fire-look.ts`), cu miez crem și vârf roșu-închis (`warmth`), patru foi în loc de cinci la val; lumina de pe drum e mai puternică. Poalele perdelei lui `puff` nu mai sunt zimțate. Pe scut focul se rupe în două aripi (`art/fire-breath.ts`, aceleași ca la jetul din lupta cu dragonul), nu mai e volumul din `src/solar`. Făclia a rămas cu `lick`. Planșa: `docs/demo/lupte/foc-runda-3.jpg`.
 - Planșa înainte/după, cu lemnele din nivelurile 3 și 4: `docs/demo/lupte/foc-si-lemne-inainte-dupa.jpg`.
 
 ## Camera din mini-arene (2026-12-31)

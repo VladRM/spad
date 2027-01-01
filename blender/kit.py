@@ -14,7 +14,7 @@ HOW IT WORKS
   Part   finished geometry. All other tools return a Part or a list of Parts; lists nest freely.
   Rig    named rigid nodes. Author all parts in place, in the rest pose; the node gets its origin at `pivot`, identity
          rotation and scale 1. In code you only set rotation, and position = rest + offset. No skinning.
-COLOURS live in the vertices ('#RRGGBB', C.crab from src/joc/view/frame.ts, or shade(c, .8)); plate-to-plate variation, light
+COLOURS live in the vertices ('#RRGGBB', C.crab from src/comun/frame.ts, or shade(c, .8)); plate-to-plate variation, light
   worn edges and ambient occlusion are added for you. MATERIALS are few: 'paint' 'joint' 'metal' 'glow' 'gloss' (eyes, visors).
   One draw call per node and material: keep 10-25 nodes. Budget: hero 15k triangles, monster 40k, arena 40k.
 LOOK. Big forms first: 6-12 facets around, plates .5-1.5 units wide, gap .05-.08, h .06-.12, bevel .03-.06. Dark joint
@@ -51,7 +51,7 @@ T0 = time.time()
 random.seed(7)
 
 # ---------------------------------------------------------------- colours and materials
-_src = open(os.path.join(ROOT, "src/joc/view/frame.ts")).read()
+_src = open(os.path.join(ROOT, "src/comun/frame.ts")).read()
 
 
 class C:

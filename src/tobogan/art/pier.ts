@@ -6,7 +6,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color, CustomBlending, Cy
 import { GRADE } from '../../drum-nou/view/grade.ts';
 import { material, srgb } from '../../comun/load.ts';
 import { random } from '../../comun/util.ts';
-import { Kit, TONE } from './stone.ts';
+import { Kit, leaves, TONE, vine } from './stone.ts';
 import { NOISE } from './water.ts';
 
 const T = { pale: srgb('#e3d3b6'), stone: srgb('#cdb893'), warm: srgb('#b89c74'), wet: srgb('#6f7f7c'), core: srgb('#6d6a70'), gold: srgb('#e2a63a'), torn: srgb('#a59a8e') };
@@ -46,8 +46,8 @@ function build() {
   for (const [x, z, w, h] of [[-2.9, 0.85, 0.42, 0.5], [-1.15, 1.05, 0.5, 0.55], [0.45, 0.95, 0.55, 0.72], [1.5, 0.98, 0.45, 0.5], [2.2, 0.7, 0.4, 0.75]]) chunk(x, 0.1, z, w, h, w * 0.9, TONE.rock);
   // moss on every ledge, and what hangs from it
   const moss = (x: number, y: number, z: number, w: number, h: number, d = w) => s.add(new IcosahedronGeometry(1, 1), r() < 0.5 ? TONE.moss : TONE.leaf, { x, y, z, s: [w, h, d], ry: r() * 6, flat: true, shade: 0.45 });
-  for (const [x, y, z, w, h] of [[-0.55, 3.62, 0.40, 0.36, 0.22], [1.15, 3.95, 0.2, 0.5, 0.26], [1.9, 3.45, 0.3, 0.55, 0.3], [2.1, 2.72, 0.85, 0.34, 0.2], [0.35, 3.25, 0.35, 0.4, 0.2], [0.5, 0.75, 1.0, 0.42, 0.22], [-1.2, 0.58, 1.12, 0.36, 0.18], [2.2, 0.8, 0.75, 0.32, 0.2], [-2.95, 4.62, 0.7, 0.28, 0.14]]) moss(x, y, z, w, h);
-  for (const [x, y, z, n] of [[1.85, 3.25, 0.88, 6], [1.45, 3.35, 0.88, 4], [0.2, 3.1, 0.62, 5], [2.2, 3.1, 0.88, 4], [-2.85, 4.3, 1.1, 4], [-2.6, 4.25, 1.14, 3]]) for (let i = 0; i < n; i++) moss(x + 0.05 * Math.sin(i * 2 + x), y - 0.2 * i, z + 0.02, 0.15 - 0.016 * i, 0.14, 0.09);
+  for (const [x, y, z, w, h] of [[-0.55, 3.62, 0.40, 0.36, 0.22], [1.15, 3.95, 0.2, 0.5, 0.26], [1.9, 3.45, 0.3, 0.55, 0.3], [2.1, 2.72, 0.85, 0.34, 0.2], [0.35, 3.25, 0.35, 0.4, 0.2], [0.5, 0.75, 1.0, 0.42, 0.22], [-1.2, 0.58, 1.12, 0.36, 0.18], [2.2, 0.8, 0.75, 0.32, 0.2], [-2.95, 4.62, 0.7, 0.28, 0.14]]) { moss(x, y, z, w, h); leaves(s, r, r() < 0.5 ? TONE.moss : TONE.leaf, x, y, z, w * 0.9, 12, w * 0.55); }
+  for (const [x, y, z, n] of [[1.85, 3.25, 0.88, 6], [1.45, 3.35, 0.88, 4], [0.2, 3.1, 0.62, 5], [2.2, 3.1, 0.88, 4], [-2.85, 4.3, 1.1, 4], [-2.6, 4.25, 1.14, 3]]) vine(s, r, x, y, z + 0.03, n * 0.24, 0.3);
   return { stone: s.done(), gold: b.done(), glow: g.done() };
 }
 /** Light on the outline, so that it stands off from the crab and the banks behind it, which are of the same stone. */

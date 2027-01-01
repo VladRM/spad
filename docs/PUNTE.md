@@ -27,6 +27,11 @@ Toate numerele: `src/punte/tuning.ts`.
 - Prin import, nemodificate: saltul (`src/salt/leap.ts`, `src/salt/show`), eroul, hoții, muzica drumului și mișcarea obiectelor grele: frânarea în fața eroului, izbitura (`src/drum-nou`), poarta, cerul și Cărăbușul (`src/carabus`).
 - Lumea merge spre +z, lupta spre −z. Poarta stă întoarsă la locul ultimei aterizări, iar `turnBack` din `look.ts` corectează umbrirea, ca pietrele și reflexiile să fie cele din luptă. Lumina, ceața și ultima poziție a camerei sunt cele din `src/carabus/view`. Dacă se schimbă acolo, trebuie schimbate și aici (`view/stage.ts`, `view/camera.ts`).
 
+## Locurile
+- Dealul: pajiște aurie-verde cu lanuri de grâu în rânduri, iarbă, flori și clăi cu paie. Lanurile stau unde spune `wheatAt` (`look.ts`); aceeași regulă e scrisă și în vopseaua `field`, ca pământul de sub grâu să fie auriu. Dacă se schimbă una, se schimbă și cealaltă. Firele au o singură față, spre −z: camera nu se întoarce niciodată.
+- Felinarele: flacăra din sticlă e `flame()`, haloul e `haloMat`, lumina de pe zid e în `rock()`, cea de pe drum în `paving()`; toate folosesc `FIRST` și `POST`.
+- Canalul: cerul de seară în valuri lungi și calme; spumă puțină lângă maluri și aripi.
+
 ## Obiectele de ferit
 Se văd dintr-o privire după siluetă; mărimea e aceeași de departe și de aproape.
 

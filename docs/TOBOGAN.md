@@ -48,8 +48,21 @@ Cinci inimi. La pierdere se reia partea, puțin mai blând; dacă treceai de jum
 - Trecerea canalului în bazin: stâncile, malurile și cascadele se schimbă treptat, în 0,9 s (`uSwap`), nu dintr-odată.
 - Varianta dinainte: `arhiva/tobogan-inainte-de-obstacole-2026-12-31`.
 
+## Locul (refăcut pe 2027-01-01, după `references/03-emerald-crab.png`)
+
+- `art/stone.ts`: forme din cod, fără fișiere de model. `Kit` dă fiecărei bucăți o culoare și un fel (`kind`): piatră tăiată, stâncă în straturi, frunze, zid din blocuri, pavaj lustruit; `rich()` le dă materia în shader (straturi, crăpături, mușchi, rosturi, frunze). `cliff`, `palm`, `bush`, `vine`, `tower`, `city`, `extras` (ghivece, steaguri, iederă pe maluri, pe rând, din trei în trei stâlpi), `terrace`.
+- Orașul alb cu inelul mare e tot din cod (`city`), în trei adâncimi, cu ceață mai deasă spre fund; `cascada/top` nu se mai încarcă aici.
+- Cascadele trec peste buză în arc, au marginile rupte în șuvițe; în bazin se albesc jos, cu stropi și inele de spumă pe apă (`landings` în `world.ts`).
+- Lumina: soare cald dintr-o parte, umbre reci.
+- Ce e departe (maluri peste 36 m, stânci peste 44 m) are o variantă ușoară, cu aceeași formă; ce e în spatele camerei nu se desenează. Tot nivelul: sub 400 000 de triunghiuri.
+
 ## Neîncercat
 
 - Vlad a jucat varianta de dinainte („în mare parte e ok”); obstacolele și semnul „jos” refăcute pe 2026-12-31 nu le-a jucat încă nimeni.
 - Muzica și sunetele nu au fost ascultate de nimeni.
 - Legat în jocul principal (`src/joc`), dar obstacolele noi au fost verificate doar în `tobogan.html`.
+
+## Crabul și stropii (1 ianuarie 2027)
+
+- Modelul Crabului: `blender/crab_smarald.py` → `public/models/joc/tobogan/crab.glb`; materialele lui în `art/emerald.ts`. `crab.glb` cel vechi rămâne pentru celelalte pagini.
+- Stropii, spuma și inelele de pe apă: `view/drops.ts`, un singur desen pentru toate.

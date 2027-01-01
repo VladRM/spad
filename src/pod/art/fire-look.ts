@@ -41,4 +41,20 @@ export const LICK = `
     vec2 w = vec2(p.x + (.05 + .13 * e) * sin(p.y * 2.3 - t * 3.6 + p.x * 1.1 + q * 9.), p.y);
     float a = texture2D(licks, vec2(w.x * .250 + q, w.y * .215 - t * .52 + q * 3.7)).r, b = texture2D(licks, vec2(w.x * .310 + q * 5.1 + .06 * a, w.y * .230 - t * .86 + q)).g;
     float up = max(a, b * .80) + .16 * min(a, b);
-    return up * (.55 + .6 * e) + mix(1.05, -1.02, pow(clamp(e, 0., 1.), .72)); }`;
+    return up * (.55 + .6 * e) + mix(1.05, -1.02, pow(clamp(e, 0., 1.), .72)); }
+  // the same, but few and big, for fires that are seen from afar: both layers are of the large drops, the small ones only bite into the edge
+  float tongues(float e, vec2 p, float t, float q) {
+    vec2 w = vec2(p.x + (.05 + .20 * e) * sin(p.y * 1.7 - t * 3.0 + p.x * .9 + q * 9.), p.y);
+    float a = texture2D(licks, vec2(w.x * .250 + q, w.y * .215 - t * .50 + q * 3.7)).r, b = texture2D(licks, vec2(w.x * .215 + q * 5.1 + .05 * a, w.y * .190 - t * .72 + q)).r;
+    float up = max(a, b * .86) + .10 * min(a, b);
+    return up * (.55 + .6 * e) + mix(1.05, -1.02, pow(clamp(e, 0., 1.), .72)); }
+  // and their heat: cream at the root, gold, then orange, dark at the tips; only high up has a tongue a dark skin, lower down they melt into one another
+  float warmth(float e, float f) { e = clamp(e, 0., 1.); return (.10 + .36 * smoothstep(.0, .75, f)) * mix(1., smoothstep(-.05, .22, f), smoothstep(.15, .6, e)) + .56 * pow(1. - e, 1.25) * mix(1., smoothstep(-.05, .34, f), smoothstep(.1, .6, e)); }
+  // a row of drawn flames, one in every unit of x: round valleys between them, an S-shaped body, a thin tip that wags, now and then a drop torn off; e 0 root .. 1 end; > 0 = fire, its depth
+  float crest(float x, float e, float t, float q) {
+    x += .30 * (texture2D(licks, vec2(x * .16 + q, e * .22 - t * .34 + q)).a - .5) * smoothstep(0., .5, e); float c = floor(x), all = 0.;
+    for (float i = -1.; i < 1.5; i++) {
+      float n = c + i + q * 57., r = fract(sin(n * 12.9898) * 43758.5453), r2 = fract(r * 57.31), m = c + i + .5 + .34 * (r - .5), h = (.50 + .42 * r2) * (.86 + .14 * sin(t * (4. + 3. * r) + r * 40.)), y = e / h, to = r2 * 7. > 3.5 ? 1. : -1.;
+      float bend = .24 * y * sin(y * 3.4 - t * (5. + 2. * r) + r * 30.) + to * .30 * y * y * (1.7 - y), w = y < 1. ? .60 * pow(1. - y, 1.45) * (1. + 1.75 * y) : (1. - y) * .8, u = fract(t * (.8 + .4 * r2) + r * 7.);
+      vec2 o = vec2(x - m - bend * .8, (e - h * (.86 + .55 * u)) * 1.1); o.x *= 1. + max(0., o.y) * 5.; float drop = .13 * (1. - u) * smoothstep(0., .25, u) - length(o * vec2(1., .55)); all += exp2(10. * (w - abs(x - m - bend))) + exp2(10. * drop); }
+    return log2(all) / 10.; }`;

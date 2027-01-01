@@ -1,12 +1,13 @@
 /**
- * The emerald crab on the slide. Model: blender/crab.py; the way he moves (every number on its own spring, two-bone legs, a claw told where its middle is) is the one of src/cascada/art/crab.ts, copied because there it belongs to the rules of the waterfall. His moods here:
+ * The emerald crab on the slide. Model: blender/crab_smarald.py, painted by emerald.ts; the way he moves (every number on its own spring, two-bone legs, a claw told where its middle is) is the one of src/cascada/art/crab.ts, copied because there it belongs to the rules of the waterfall. His moods here:
  *   slide (paddles backwards before the hero), laugh; slam, reach, shove, throw (each one a big shape of its own before anything comes); swat; dizzy, nose; fly (over a step, legs in the air); beaten, gift
  * Armour that is struck off flies away as itself and stays off.
  */
-import { Color, Group, Matrix4, Object3D, Quaternion, Vector3, type Mesh, type MeshStandardMaterial } from 'three';
+import { Group, Matrix4, Object3D, Quaternion, Vector3, type Mesh, type MeshStandardMaterial } from 'three';
 import { bump, clamp01, damp, ease, lerp, loadModel, springy, type Model } from '../../comun/load.ts';
 import type { CrabAct, SlideEvent, SlideView } from '../types.ts';
 import type { Air } from '../view/part.ts';
+import { blow, emerald, halos } from './emerald.ts';
 
 /** Against the model, which is about 10 wide. */
 export const SIZE = 0.95;
@@ -49,17 +50,19 @@ function makeLeg(leg: Object3D, shin: Object3D, foot: Object3D, body: Vector3) {
 
 interface Bit { o: Object3D; v: Vector3; w: Vector3; age: number }
 export class CrabRig {
-  readonly root = new Group(); readonly bits = new Group(); private readonly m: Model; private readonly n: Record<string, Object3D>; private readonly body = flex(BODY); private readonly right = flex(CLAW); private readonly left = flex(CLAW); private readonly sway = springy(0, 70, 4); private readonly nod = springy(0, 70, 4); private readonly legs; private readonly rest; private act: CrabAct | null = null; private gait = 0; private flash = 0; private off = 0; private readonly paint: MeshStandardMaterial[] = []; private readonly flying: Bit[] = []; private turn = 0;
+  readonly root = new Group(); readonly bits = new Group(); private readonly m: Model; private readonly n: Record<string, Object3D>; private readonly body = flex(BODY); private readonly right = flex(CLAW); private readonly left = flex(CLAW); private readonly sway = springy(0, 70, 4); private readonly nod = springy(0, 70, 4); private readonly legs; private readonly rest; private act: CrabAct | null = null; private gait = 0; /** When he was struck, by the real clock: the picture almost stands still then, and a flash must not. */ private struck = -1e9; private off = 0; private readonly lamps; private readonly flying: Bit[] = []; private turn = 0;
   constructor(m: Model) {
     this.m = m; const n = this.n = Object.fromEntries(m.names.map((k) => [k, m.part(k)])), body = m.rest('body'), arm = m.rest('arm_R').clone(); this.root.add(m.root); this.root.name = 'crab'; this.root.scale.setScalar(SIZE);
     this.rest = { body, arm, reach: m.rest('claw_R').x - arm.x, middle: m.rest('spark_R') };
     this.legs = [0, 1, 2].flatMap((i) => [1, -1].map((s) => ({ i, s, ...makeLeg(n[`leg${i}_${s > 0 ? 'R' : 'L'}`], n[`shin${i}_${s > 0 ? 'R' : 'L'}`], n[`foot${i}_${s > 0 ? 'R' : 'L'}`], body) })));
-    const own = new Map<unknown, MeshStandardMaterial>(); m.root.traverse((o) => { const x = o as Mesh, old = x.material as MeshStandardMaterial; if (!x.isMesh || !old?.isMeshStandardMaterial) return; let c = own.get(old); if (!c) { c = old.clone(); c.onBeforeCompile = old.onBeforeCompile; c.customProgramCacheKey = old.customProgramCacheKey; own.set(old, c); if (old.name === 'paint') this.paint.push(c); } x.material = c; });
+    const own = new Map<unknown, MeshStandardMaterial>(); m.root.traverse((o) => { const x = o as Mesh, old = x.material as MeshStandardMaterial; if (!x.isMesh || !old?.isMeshStandardMaterial) return; let c = own.get(old); if (!c) own.set(old, c = emerald(old.name)); x.material = c; });
+    this.lamps = halos([0, 1, 2].map((i) => m.rest(`light_${i}`)), [0.5, 0.3, 0.3]); n.body.add(this.lamps.mesh);
   }
-  reset() { this.act = null; this.flash = 0; this.off = -1; for (const b of this.flying) b.o.removeFromParent(); this.flying.length = 0; }
+  reset() { this.act = null; this.struck = -1e9; this.off = -1; for (const b of this.flying) b.o.removeFromParent(); this.flying.length = 0; }
   onEvent(e: SlideEvent) {
-    if (e.type === 'hit') { this.nod.kick(e.last ? -15 : -9); this.sway.kick(e.n % 2 ? 9 : -9); this.flash = 1; } else if (e.type === 'bonk') { this.nod.kick(-14); this.flash = 1; } else if (e.type === 'swat') this.nod.kick(6); else if (e.type === 'splash') this.nod.kick(9); else if (e.type === 'go' && e.what === 'wave') this.nod.kick(8);
+    if (e.type === 'hit') { this.nod.kick(e.last ? -15 : -9); this.sway.kick(e.n % 2 ? 9 : -9); this.strike(this.piece(e.piece, tmp)); } else if (e.type === 'bonk') { this.nod.kick(-14); this.strike(this.n.smile.getWorldPosition(tmp)); } else if (e.type === 'swat') this.nod.kick(6); else if (e.type === 'splash') this.nod.kick(9); else if (e.type === 'go' && e.what === 'wave') this.nod.kick(8);
   }
+  private strike(at: Vector3) { this.struck = performance.now(); blow.value.set(at.x, at.y, at.z + 0.3, 1); }
   /** One piece flies off as itself. */
   private pop(i: number, great: boolean) {
     const from = this.n[ORDER[i]]; from.visible = true; from.updateWorldMatrix(true, false); const o = from.clone(true); from.matrixWorld.decompose(o.position, o.quaternion, o.scale); o.visible = true; from.visible = false; this.bits.add(o); const s = Math.sign(o.position.x - this.root.position.x) || 1;
@@ -67,7 +70,7 @@ export class CrabRig {
   }
   update(v: SlideView, a: Air, dt: number) {
     const c = v.crab, t = a.t, { n, body, right, left, sway, nod } = this, bodyRest = this.rest.body, armRest = this.rest.arm, { reach, middle } = this.rest, b: Partial<Body> = {}, r: Partial<Claw> = {}, l: Partial<Claw> = {}, s = c.since, k = c.k, fresh = this.act === null, pool = v.end < Infinity; let rate = 9, ring = 0.6, mouth: 'smile' | 'oh' | 'frown' = 'smile', walk = pool ? 0.35 : 0.8, roll = 0, turn = 0;
-    const both = (o: Partial<Claw>) => { Object.assign(r, o); Object.assign(l, o); }, wave = Math.sin(t * 6.5), hx = (v.hero.x - c.x) * -0.06, mine = c.side > 0 ? r : l, other = c.side > 0 ? l : r; this.act = c.act; this.flash = Math.max(0, this.flash - dt * 4); b.lookY = -hx * 3; b.lookX = 0.22;
+    const both = (o: Partial<Claw>) => { Object.assign(r, o); Object.assign(l, o); }, wave = Math.sin(t * 6.5), hx = (v.hero.x - c.x) * -0.06, mine = c.side > 0 ? r : l, other = c.side > 0 ? l : r; this.act = c.act; b.lookY = -hx * 3; b.lookX = 0.22;
     switch (c.act) {
       case 'slide': case 'back': { // backwards down the water, claws out for balance, now and then a quick look behind him
         const w = t * (c.act === 'back' ? 13 : 6), look = c.act === 'slide' && Math.sin(t * 0.8) > 0.93 ? 1 : 0; b.drop = 0.12 * Math.sin(w); b.bank = 0.07 * Math.sin(w * 0.5) - 0.5 * a.way.lean * 0.1; b.lid = 0.35; b.angry = 0.4; b.lookY = look ? 1.1 : b.lookY; b.pitch = c.act === 'back' ? -0.22 : -0.05; walk = c.act === 'back' ? 1.4 : walk;
@@ -96,7 +99,7 @@ export class CrabRig {
     }
     if (fresh) for (let i = 0; i < 30; i++) { body.to(b, 20, 1, 0.03); right.to(r, 20, 1, 0.03); left.to(l, 20, 1, 0.03); }
     this.gait += dt * (c.act === 'back' ? 26 : 13); body.to(b, rate, ring, dt); right.to(r, rate * 1.05, ring, dt); left.to(l, rate * 0.95, ring, dt); sway.to(0, dt); nod.to(0, dt); this.turn = fresh ? turn : damp(this.turn, turn, 8, dt);
-    const deep = pool ? (c.z < -6 ? -0.5 : -0.12) : -0.25; this.root.position.set(c.x + a.way.x(c.z), a.way.y(c.z) + c.y + deep + 0.07 * Math.sin(t * 2.3), c.z); this.root.rotation.set(0, this.turn + a.way.u.bend.value.x * -c.z * 0.8, 0); for (const p of this.paint) { p.emissive.copy(WHITE); p.emissiveIntensity = this.flash * 0.1; }
+    const deep = pool ? (c.z < -6 ? -0.5 : -0.12) : -0.25; this.root.position.set(c.x + a.way.x(c.z), a.way.y(c.z) + c.y + deep + 0.07 * Math.sin(t * 2.3), c.z); this.root.rotation.set(0, this.turn + a.way.u.bend.value.x * -c.z * 0.8, 0); blow.value.w = clamp01(1 - (performance.now() - this.struck) / 120); this.lamps.k.value = 0.3 + 0.08 * Math.sin(t * 3.1) + 0.2 * clamp01(b.angry ?? 0);
 
     // body
     const q = body.now;
@@ -104,7 +107,7 @@ export class CrabRig {
     n.body.rotation.set(q.pitch + nod.x * 0.3, q.yaw, q.bank + sway.x * 0.18); n.body.updateMatrix();
     // face
     for (const k of ['smile', 'oh', 'frown'] as const) n[k].visible = mouth === k;
-    lids.x = q.lid; lids.z = q.angry;
+    const wink = (t % 3.7) / 0.17; lids.x = lerp(q.lid, 1.15, roll ? 0 : bump(wink)); lids.z = q.angry * (1 - 0.8 * (roll ? 0 : bump(wink)));
     for (const d of [1, -1]) {
       const S = d > 0 ? 'R' : 'L', stalk = n[`stalk_${S}`], eye = n[`eye_${S}`], lid = n[`lid_${S}`], c = d > 0 ? right.now : left.now;
       stalk.rotation.set(q.stalkX - q.pitch * 0.5 - nod.x * 0.5, 0, q.stalkZ - q.bank * 0.6 - sway.x * 0.4); stalk.scale.y = 1 + 0.16 * q.wide; eye.scale.setScalar(1 + 0.08 * q.wide);
@@ -136,5 +139,5 @@ export class CrabRig {
   /** Where piece i sits now, or sat. */
   piece(i: number, o: Vector3) { return this.n[ORDER[Math.max(0, i) % ORDER.length]].getWorldPosition(o); }
 }
-const WHITE = new Color('#FFFFFF'), wrist = new Vector3(), foot = new Vector3(), from = new Vector3(), axis = new Vector3(), X = new Vector3(1, 0, 0), tmp = new Vector3(), lids = { x: 0, z: 0 };
-export const makeCrabRig = async () => new CrabRig(await loadModel('crab'));
+const wrist = new Vector3(), foot = new Vector3(), from = new Vector3(), axis = new Vector3(), X = new Vector3(1, 0, 0), tmp = new Vector3(), lids = { x: 0, z: 0 };
+export const makeCrabRig = async () => new CrabRig(await loadModel('tobogan/crab'));

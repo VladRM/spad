@@ -43,6 +43,7 @@ Ordinea și direcția nu contează. Între două treceri la corp: 4,7–5,1 s, l
 ## Fișiere
 - `tuning.ts` numere, traseu (`COURSE`), replici; `sim.ts` regulile; `bot.ts` GOOD, KID, SLOW.
 - `art/` dragonul (poze, armură), focul, spinarea și colivia, hoții, orașul, eroul; `view/` scena, camera, efectele, sunetul; `ui/` textele și cardurile.
+- **Focul** (`art/flames.ts`, mișcat de `art/fire.ts`): foi plate cu limbi de foc mari, aceeași înfățișare ca pe drum (`src/pod/art/fire-look.ts`), nu volume. Valul razant rămâne jos; jetul (`src/pod/art/fire-breath.ts`, comun cu drumul) se rupe în două aripi în jurul scutului; mingea întoarsă arde albastru. Înainte/după: `docs/demo/lupte/foc-runda-3.jpg`.
 - Copiate și adaptate: `art/world.ts` din `src/pod/art/town.ts`, `art/hero-rig.ts` din `src/garzi/art/hero.ts`. Restul se importă; nimic modificat în alte foldere.
 - `node scripts/zori/play.mjs` joacă pagina (`--how demo|keys`, `--part`, `--only`, `--skill`, `--body`, `--shots dir`, `--cards`); `scripts/zori/still.mjs` face cadre la un moment ales; `scripts/zori/lose.mjs` verifică pierderea și reluarea.
 - Pagina: `?mode=demo|mouse|camera`, `&auto=1`, `&part=0..2`, `&only=1`, `&body=1`, `&skill=good|kid|slow`, `&hand=left`, `&lang=en`.
