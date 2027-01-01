@@ -1,6 +1,6 @@
 /**
  * The stolen fire: the blaze of the great dragon on the shield, the burning sword, the swing that takes a whole streak.
- *   held     the wave itself is a thing of the road (src/pod/art/cast); where it meets the shield it becomes a breath (src/pod/art/fire-breath.ts): it breaks on the ball of light and goes past him in two streams
+ *   held     the wave itself is a thing of the road (src/pod/art/cast); where it meets the shield it becomes the great fire of the terrace (Jet of src/solar): it breaks on the ball of light and goes past him in two streams
  *   caught   the ends of both streams turn round, wind up along the blade ('ignite') and burn there as long as hero.fire says, in single sculpted tongues (tongues.ts); 'cool' = a last wisp
  *   swing    a crescent flies from one to the next at the times of the rules (`cut` every STEP seconds) and opens a ball of fire at each of them
  * Everything goes along with the runner: what is remembered is stored without his way (`ride`), or it would fly into the lens.
@@ -9,7 +9,8 @@ import { Group, Vector3, type IUniform } from 'three';
 import { clamp, damp, ease, HUE, lerp, RAD, rnd } from '../../../comun/fx/glsl.ts';
 import type { Sparks } from '../../../comun/fx/sparks.ts';
 import { Halos } from '../../../solar/view/fx/blast.ts';
-import { Breath } from '../../art/fire-breath.ts';
+import { Jet } from '../../../solar/view/fx/breath.ts';
+import { paintJet } from '../../art/jet-look.ts';
 import type { RoadHeroRig } from '../../look.ts';
 import type { RoadView, Thing } from '../../types.ts';
 import { Fan } from './flames.ts';
@@ -19,13 +20,14 @@ import { Tongues } from './tongues.ts';
 const STEP = 0.09, FAR = 7.5, HOLD = 0.27, MOST = 9;
 export class Blaze {
   readonly root = new Group(); /** 0..1: fire breaks on the shield now; the sword burns; a burning swing is on its way */ held = 0; burn = 0; swing = 0;
-  private readonly jet = new Breath(); private readonly fan = new Fan(); /** all single flames: on the blade, behind the crescent, the bursts */ private readonly tongues: Tongues; private readonly halos = new Halos(14);
+  private readonly jet = new Jet(); private readonly fan = new Fan(); /** all single flames: on the blade, behind the crescent, the bursts */ private readonly tongues: Tongues; private readonly halos = new Halos(14);
   private readonly a = new Vector3(); private readonly b = new Vector3(); private readonly c = new Vector3(); private readonly d = new Vector3(); private readonly side = new Vector3(); private readonly mouth = new Vector3();
   private age = 9; private climb = 9; private lit = false; private owed = 0; private lick = 0;
   /** The streak: who, where he was seen last. */ private readonly who = new Int32Array(MOST); private readonly at = Array.from({ length: MOST }, () => new Vector3()); private n = 0; private t = 9; private turn = 0; private first = true; private readonly from = new Vector3(); private readonly now = new Vector3(); private scorch = 0;
   constructor(private readonly time: IUniform<number>, private readonly sparks: Sparks) {
     this.tongues = new Tongues(time);
-    this.root.add(/* no stream: here the fire comes from the wave */ this.jet.wings, this.fan.line, this.fan.mesh, this.tongues.mesh, this.halos.mesh);
+    paintJet(this.jet, 0.62, 1.22);
+    this.root.add(this.jet.volume.mesh, this.jet.embers, this.fan.line, this.fan.mesh, this.tongues.mesh, this.halos.mesh);
   }
   reset() { this.jet.off(); this.fan.clear(); this.tongues.clear(); this.halos.begin(); this.halos.end(); this.held = this.burn = this.swing = this.scorch = 0; this.age = this.climb = this.t = 9; this.lit = false; }
   warm() { for (const o of this.root.children) o.visible = true; }
@@ -46,7 +48,7 @@ export class Blaze {
     // ── on the shield
     if (this.age > 1.2 && h.shield) for (const o of v.things) if (o.kind === 'blaze' && o.left < 0.13 && o.left > -0.15 && o.state !== 'hit') this.age = 0;
     this.age += dt; if (this.age < 1.2) {
-      const front = FAR - 2.6 + this.age * 26, tail = Math.max(-1, (this.age - HOLD) * 24); this.mouth.set(P.x * 0.6, 1.5, P.z + FAR); this.jet.set(this.mouth, P, FAR, front, tail, true, t, dt); const on = this.held = clamp((front - FAR + 1.2) / 1.2) * clamp(1 - (tail - FAR + 1.5) / 2);
+      const front = FAR - 2.6 + this.age * 26, tail = Math.max(-1, (this.age - HOLD) * 24); this.mouth.set(P.x * 0.6, 1.5, P.z + FAR); this.jet.set(this.mouth, 0, -1, FAR, 3, 1.05, front, tail, P, true, true, t, dt); const on = this.held = clamp((front - FAR + 1.2) / 1.2) * clamp(1 - (tail - FAR + 1.5) / 2);
       if (on > 0) {
         const g = this.a.set(P.x, P.y + 1.1, P.z + 1.25); this.halos.add(g, 1.5 * flick, 0.6 * on, 0.95); this.owed += dt * 110 * on; while (this.owed > 1) { this.owed--; const e = rnd() < 0.5 ? -1 : 1; s.one(g.x + e * rnd(0.2, 0.7), g.y + rnd(-0.6, 0.6), g.z, e * rnd(3, 8), rnd(-0.5, 4.5), h.speed - rnd(1, 6), rnd(0.25, 0.5), rnd() < 0.25 ? HUE.ice : HUE.gold, 0.045, 0.03, 0, 7); }
       }

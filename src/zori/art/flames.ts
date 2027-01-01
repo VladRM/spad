@@ -2,7 +2,7 @@
  * The shapes of his fire, in the look of the road (src/pod/art/fire-look.ts): flat sheets one behind another, on them big curled tongues; no walk through a volume, so they cost next to nothing.
  *   Skim    the wave he pushes before him over the bridge: low, as wide as the road, hot at the foot, dark at the tips.
  *   Ball    one round heart with tongues that stream away from where it flies; sent home it burns blue.
- * His breath is Breath in src/pod/art/fire-breath.ts: the road uses it too.
+ * His breath is the Jet of src/solar, painted by src/pod/art/jet-look.ts.
  *   Shine   the warm light all of them throw on the floor.
  */
 import { BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, Vector3, type IUniform } from 'three';
