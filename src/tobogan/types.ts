@@ -12,7 +12,7 @@ export interface Text { ro: string; en: string }
 
 export const WIDE = 4.6, HEARTS = 5, STARS = 3, /** pieces of armour he can lose: 4 small ones, then the 7 plates */ PIECES = 11;
 export type Part = 0 | 1 | 2;
-/** wave: across the whole canal; claw: swept at the height of the head; log: covers the middle and one side; pearl: at the chest, the only thing the shield is for. */
+/** wave: across the whole canal; claw: swept at the height of the head; log: a piece of the aqueduct on its feet (art/pier.ts), covers the middle and one side; pearl: at the chest, the only thing the shield is for. */
 export type Blow = 'wave' | 'claw' | 'log' | 'pearl';
 export type Answer = 'jump' | 'duck' | 'side' | 'shield';
 export const ANSWER: Record<Blow, Answer> = { wave: 'jump', claw: 'duck', log: 'side', pearl: 'shield' };

@@ -1,5 +1,5 @@
 /**
- * The 'log': one thick trunk across the whole road, from gutter to gutter, nothing above it: jump. Its top is a little over half a unit high; furrowed bark, hewn pale ends with year rings, iron rings, the stumps of its branches cut short.
+ * The 'log': one thick trunk across the whole road, from gutter to gutter, nothing above it: jump. Its top is a little over half a unit high; thick plates of bark, here and there torn off, pale ends with year rings, two hammered hoops, the stumps of its branches.
  * It turns as far as it moves and lies still when the rules let it lie. He jumps, it goes on under the lens (docs/DRUM-NOU.md).
  */
 import { Quaternion } from 'three';
@@ -22,7 +22,7 @@ const make: MakeActor = async (kit) => {
     P.set(x, mix(R, foot(spin) * THICK, 0.35) + 0.01 + hop + Math.abs(tilt) * (air > 0 ? 0 : 3) + (air > 0 ? Math.max(0, o.y - 0.35) : 0), z); Q.setFromAxisAngle(Y, yaw).multiply(QB.setFromAxisAngle(Z, tilt)).multiply(QB.setFromAxisAngle(X, spin)); const i = place(body, P, Q, 1, THICK); body.color(i, WHITE, 1); const here = appear(o); dress(body, i, P, f, 0, true, 1 - here);
     const dark = leaving(o, f, z) * here * (o.state === 'hit' ? 1 - smooth(s, 0.3, 0.6) : 1), cx = Math.cos(yaw), cz = -Math.sin(yaw), slim = Math.abs(cx), high = Math.max(0, P.y - R);
     for (let e = -2; e <= 2; e++) { const u = x + e * 1.25 * cx, w = z + e * 1.25 * cz, wide = mix(0.5, 1, slim), deep = mix(2, 1, slim); kit.shade(u, w, 0.95 * wide, 0.5 * deep, high * 1.5, 0.8 * dark); kit.shade(u, w, wide, 0.3 * deep, high * 3, dark); kit.shade(u, w, wide, 0.2 * deep, high * 4, dark); } if (far > 0) { A.set(x, 0.5, z); kit.hush(A, 3.2, 0.8, far, f.v.part === 2 ? 0.2 * here : 0.35 * here); }
-    if (!over && air === 0 && moved > 0.01 && f.g > 0 && (m.puff += f.g) > 0.12) { m.puff = 0; dust(kit, x + hash(z, 7) * 2.8, z + 0.1, 0.2, 1, 0.22, 0.5); }
+    if (!over && air === 0 && moved > 0.01 && f.g > 0 && (m.puff += f.g) > 0.12) { m.puff = 0; dust(kit, x + hash(z, 7) * 2.8, z + 0.1, 0.2, 1, 0.22, 0.5); /* crumbs of bark */ kit.chips.burst(A.set(x + hash(z, 9) * 2.9, 0.45, z - 0.2), 1, SPLINT, 0.9, 1.3, -0.3, 0.05, 0.55, 0, 0.1); }
   };
   return { kinds: ['log'], draw, after(f) { minds.sweep(f); }, reset() { minds.clear(); } };
 };

@@ -4,7 +4,7 @@ Pagina: `tobogan.html`. Cod: `src/tobogan`. Probă automată: `node scripts/tobo
 
 ## Regula
 
-Aluneci pe un tobogan lat de apă, iar Crabul fuge cu spatele în fața ta și strică drumul. De valuri, clești și trunchiuri te ferești. Perla o întoarce **numai scutul**, ridicat chiar înainte să ajungă la tine: îl lovește pe Crab, îl amețește, iar cât e lângă tine îi rupi armura cu sabia.
+Aluneci pe un tobogan lat de apă, iar Crabul fuge cu spatele în fața ta și strică drumul. De valuri, clești și turnuri te ferești. Perla o întoarce **numai scutul**, ridicat chiar înainte să ajungă la tine: îl lovește pe Crab, îl amețește, iar cât e lângă tine îi rupi armura cu sabia.
 
 - Scut la timp: perla se întoarce în Crab.
 - Scut ridicat prea devreme: perla doar cade în apă, fără pagubă și fără câștig.
@@ -16,7 +16,7 @@ Aluneci pe un tobogan lat de apă, iar Crabul fuge cu spatele în fața ta și s
 |---|---|---|---|
 | Val peste tot canalul | izbește apa cu ambii clești; zid de apă cu creastă aurie și spumă la bază | sari | W, ↑, Spațiu |
 | Clește la înălțimea capului | îl trage într-o parte; o dâră groasă de aur, ca o creastă de val, se întinde de la el peste tot canalul, la înălțimea capului | jos | S, ↓ |
-| Trunchi pe o parte | îl împinge peste mal; scoarță, capăt tăiat cu inele, crengi rupte, apă albă în jur | pas în partea liberă, apoi revii | A, D |
+| Turn pe o parte (în cod `log`) | smulge o bucată de apeduct de după mal, o ridică în clește și o trimite în picioare pe apă: turn cu capitel de aur, de peste 3 ori cât eroul, coloană ruptă, ciot de arc; trei săgeți scurte de aur pe apă, spre partea liberă | pas în partea liberă, apoi revii | A, D |
 | Perlă spre piept | o ridică între clești; un cerc se strânge pe erou | scut, brațele în X | K |
 | Crabul amețit, aproape | stele, ochi învârtiți | sabia, până la 3 lovituri (6 la final) | J |
 
@@ -38,11 +38,12 @@ Cinci inimi. La pierdere se reia partea, puțin mai blând; dacă treceai de jum
 
 ## Fișiere
 
-`sim.ts` reguli pure, `bot.ts` jucătorul automat (GOOD, KID, SLOW), `art/` apă, piatră, lume, Crab, erou, lucruri, `art/log.ts` trunchiul și apa care se sparge de el (totul din cod, fără fișiere de model), `art/water.ts` și valul, `view/way.ts` virajele și treptele (aceeași formulă în shader și în JS), `view/camera.ts`, `view/fx.ts`, `view/audio.ts`, `ui/`, `game.ts` pentru jocul principal.
+`sim.ts` reguli pure, `bot.ts` jucătorul automat (GOOD, KID, SLOW), `art/` apă, piatră, lume, Crab, erou, lucruri, `art/pier.ts` turnul și apa care se sparge de el (totul din cod, fără fișiere de model), `art/water.ts` și valul, `view/way.ts` virajele și treptele (aceeași formulă în shader și în JS), `view/camera.ts`, `view/fx.ts`, `view/audio.ts`, `ui/`, `game.ts` pentru jocul principal.
 
 ## Obstacolele
 
-- Trunchiul: după ce trece de erou se scufundă, ca frunzișul să nu acopere ecranul.
+- Turnul a înlocuit pe 2026-12-31 trunchiul culcat, care părea de sărit (Vlad). Regula formelor: ce se sare e lat și jos (valul), ce se ocolește e în picioare și mult mai înalt decât eroul. Muchia cea mai înaltă stă lângă partea liberă. Benzile, timpii și loviturile sunt cele ale trunchiului.
+- Turnul: după ce trece de erou se apleacă spre mal și se scufundă, ca să nu acopere ecranul. Dacă eroul nu s-a ferit, se oprește în el (doar în imagine) și se scufundă acolo, ca eroul să rămână la vedere.
 - Perla se desenează peste lumina scutului și are margine întunecată, apoi aurie (a lui) sau albastră (a ta).
 - Trecerea canalului în bazin: stâncile, malurile și cascadele se schimbă treptat, în 0,9 s (`uSwap`), nu dintr-odată.
 - Varianta dinainte: `arhiva/tobogan-inainte-de-obstacole-2026-12-31`.

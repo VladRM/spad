@@ -1,14 +1,15 @@
 /** Spray, splinters and stars: everything short that answers an event, thrown into the common sparks; and what always flies: the water his feet throw up, drops that rush past the eye. Light blue = his light, gold = the crab's, white = water. */
 import { Color, Vector3 } from 'three';
 import { HUE, rnd } from '../../comun/fx/glsl.ts';
+import { LAND } from '../art/things.ts';
 import type { CrabRig } from '../art/crab.ts';
 import type { SlideEvent, SlideView } from '../types.ts';
 import type { Air } from './part.ts';
 
-const FOAM = new Color('#e6f9ff'), SPRAY = new Color('#bfe6f2'), WOOD = new Color('#9a6238'), LEAF = new Color('#86c04a'), P = new Vector3();
+const FOAM = new Color('#e6f9ff'), SPRAY = new Color('#bfe6f2'), STONE = new Color('#d8ccb8'), LEAF = new Color('#86c04a'), P = new Vector3();
 export class Fx {
-  private feet = 0; private rush = 0; private legs = 0; private stars = 0;
-  reset() { this.feet = this.rush = this.legs = this.stars = 0; }
+  private feet = 0; private rush = 0; private legs = 0; private stars = 0; /** the tower that has already come down */ private landed = -1;
+  reset() { this.feet = this.rush = this.legs = this.stars = 0; this.landed = -1; }
   /** A cloud of spray: drops that fly and a few soft puffs. `back`: the speed of the water carries it to the eye. */
   private spray(a: Air, x: number, y: number, z: number, k: number, up = 1, dx = 0, back = 2, wide = 1) {
     const s = a.sparks; for (let i = 0; i < 18 * k; i++) s.one(x + rnd(-0.4, 0.4) * k * wide, y + 0.1, z + rnd(-0.3, 0.3), rnd(-3.2, 3.2) * wide + dx, rnd(1.5, 6.5) * up, rnd(0, 2) * back, rnd(0.5, 1), FOAM, rnd(0.03, 0.075), 0.045, 0, 13);
@@ -17,7 +18,7 @@ export class Fx {
   onEvent(e: SlideEvent, v: SlideView, a: Air, crab: CrabRig) {
     const s = a.sparks, h = v.hero, c = v.crab, y0 = a.way.y(0), yc = a.way.y(c.z), xc = a.crab.root.x;
     switch (e.type) {
-      case 'go': if (e.what === 'wave') { for (const q of [-2.6, 0, 2.6]) this.spray(a, xc + q, yc, c.z + 2.6, 1.7, 1.25, q * 0.6, 1); for (let i = 0; i < 34; i++) s.one(xc + rnd(-3.4, 3.4), yc + 0.3, c.z + 3, rnd(-3, 3), rnd(2, 6), rnd(0, 3), rnd(0.4, 0.8), i % 3 ? HUE.gold : HUE.cream, rnd(0.04, 0.08), 0.04, 0, 9); } else if (e.what === 'log') { this.spray(a, e.side * 3.6, yc, c.z + 1, 1.6, 1.1, -e.side * 2); s.flakes(P.set(e.side * 4.4, yc + 1.4, c.z + 1), 16, 4, WOOD, 0.13, 1, 10); s.flakes(P, 10, 4, LEAF, 0.12, 1.3, 6); } else if (e.what === 'pearl') { s.burst(P.set(xc, yc + 2.9, c.z + 1.8), 16, 4, HUE.gold, 0.05, 0.5, 0.1); } break;
+      case 'go': if (e.what === 'wave') { for (const q of [-2.6, 0, 2.6]) this.spray(a, xc + q, yc, c.z + 2.6, 1.7, 1.25, q * 0.6, 1); for (let i = 0; i < 34; i++) s.one(xc + rnd(-3.4, 3.4), yc + 0.3, c.z + 3, rnd(-3, 3), rnd(2, 6), rnd(0, 3), rnd(0.4, 0.8), i % 3 ? HUE.gold : HUE.cream, rnd(0.04, 0.08), 0.04, 0, 9); } else if (e.what === 'log') { this.spray(a, e.side * 3.6, yc, c.z + 1, 1.6, 1.1, -e.side * 2); s.flakes(P.set(e.side * 4.4, yc + 2.4, c.z + 1), 22, 4, STONE, 0.15, 1.1, 10); s.flakes(P, 8, 4, LEAF, 0.12, 1.3, 6); } else if (e.what === 'pearl') { s.burst(P.set(xc, yc + 2.9, c.z + 1.8), 16, 4, HUE.gold, 0.05, 0.5, 0.1); } break;
       case 'evade': if (e.what === 'wave') this.spray(a, h.x, y0, 0.3, 0.9, 0.9, 0, 2, 1.8); else if (e.what === 'claw') for (let i = 0; i < 30; i++) s.one(e.side * rnd(-2, 2.4), y0 + rnd(1.6, 2.2), -0.4, -e.side * rnd(6, 13), rnd(-0.5, 2), rnd(0, 2), rnd(0.25, 0.5), i % 3 ? FOAM : HUE.gold, rnd(0.035, 0.07), 0.05, 0, 6); else this.spray(a, e.side * 1.4, y0, 0.2, 0.8); break;
       case 'dash': this.spray(a, h.x - e.dir * 0.4, y0, 0.2, 0.8, 0.8, -e.dir * 3.4, 1.5); break;
       case 'jump': this.spray(a, h.x, y0, 0.2, 0.6, 0.75); break;
@@ -28,7 +29,7 @@ export class Fx {
       case 'bonk': P.copy(a.crab.nose); s.burst(P, 40, 7, HUE.gold, 0.075, 0.7, 0.3, 0, 0.3); s.burst(P, 18, 6, HUE.ice, 0.06, 0.5); for (let i = 0; i < 12; i++) s.one(P.x, P.y, P.z + 0.3, rnd(-4, 4), rnd(2, 6), rnd(0, 2), rnd(0.8, 1.3), HUE.gold, rnd(0.13, 0.22), 0, 3, 7); break;
       case 'swat': P.copy(a.crab.claws[c.side > 0 ? 1 : 0]); s.burst(P, 26, 6, HUE.gold, 0.06, 0.5, 0.5); this.spray(a, xc, yc, c.z + 1, 1.4, 1.5); break;
       case 'hit': crab.piece(e.piece, P); if (e.piece < 0) P.copy(a.crab.nose); P.z += 0.4; s.burst(P, e.last ? 60 : 30, e.last ? 8 : 6, HUE.ice, 0.07, 0.6, 0.3, 0, 0.3); s.burst(P, e.piece >= 0 ? 26 : 10, 6, HUE.gold, 0.065, 0.7, 0.4, 0, 0.3); s.flakes(P, e.piece >= 0 ? 14 : 5, 5, HUE.gold, 0.14, 1.1, 10); break;
-      case 'hurt': s.burst(a.hero.chest, 20, 5, HUE.gold, 0.055, 0.5); this.spray(a, h.x, y0 + 0.4, 0.2, 1.6); break;
+      case 'hurt': if (e.what === 'log') { s.flakes(P.set(h.x, y0 + 1.6, -0.5), 30, 5, STONE, 0.17, 1, 11); this.spray(a, h.x, y0, -0.5, 1.6, 1.3, 0, 1, 2); } s.burst(a.hero.chest, 20, 5, HUE.gold, 0.055, 0.5); this.spray(a, h.x, y0 + 0.4, 0.2, 1.6); break;
       case 'gift': for (let i = 0; i < 50; i++) { const g = rnd(6.283), q = rnd(1, 4.5); s.one(a.hero.chest.x, a.hero.chest.y, a.hero.chest.z - 0.2, Math.cos(g) * q, Math.sin(g) * q + 1.5, rnd(-1, 1), rnd(0.7, 1.4), i % 2 ? HUE.gold : HUE.ice, rnd(0.05, 0.1), 0, 3, 3); } break;
       case 'won': for (let i = 0; i < 60; i++) s.one(rnd(-6, 6), y0 + rnd(1, 7), rnd(-6, 1), rnd(-0.6, 0.6), rnd(-0.4, 1), 0, rnd(1.5, 3), rnd() < 0.5 ? HUE.gold : HUE.ice, rnd(0.05, 0.1), 0, 3, 0.4, rnd(0, 1.2)); break;
     }
@@ -44,6 +45,12 @@ export class Fx {
     // stars round his eyes
     if (c.act === 'dizzy' || c.act === 'nose' || c.act === 'beaten') { this.stars += dt * 16; while (this.stars > 1) { this.stars--; const g = a.t * 4 + rnd(6.283); s.one(a.crab.head.x + Math.cos(g) * 1.3, a.crab.head.y + 0.1, a.crab.head.z + Math.sin(g) * 0.7, -Math.sin(g) * 2.4, 0.2, Math.cos(g) * 1.2, 0.6, rnd() < 0.3 ? HUE.cream : HUE.gold, rnd(0.09, 0.16), 0, 3, 0); } }
     // waves lose drops from the crest
-    for (const o of v.things) if (o.what === 'wave' && o.state === 'come') for (let n = dt * 150; n > rnd(); n--) s.one(rnd(-4.4, 4.4), a.way.y(o.z) + rnd(0.95, 1.2), o.z, rnd(-1, 1), rnd(0.8, 3.4), rnd(1, 5), rnd(0.3, 0.6), rnd() < 0.3 ? HUE.gold : FOAM, rnd(0.03, 0.065), 0.045, 0, 10); else if (o.what === 'log' && o.state === 'come') for (let n = dt * 110; n > rnd(); n--) { const q = rnd(-3.1, 3.1); s.one(o.x + q, a.way.y(o.z) + 0.2, o.z + 0.85, rnd(-1, 1) + q * 0.4, rnd(1.4, 4.4), rnd(1, 5), rnd(0.35, 0.65), FOAM, rnd(0.03, 0.075), 0.045, 0, 12); if (rnd() < 0.07) s.one(o.x + q, a.way.y(o.z) + 0.25, o.z + 0.9, 0, rnd(0.8, 1.7), 2, 0.5, SPRAY, rnd(0.3, 0.5), 0, 1, 1); }
+    for (const o of v.things) if (o.what === 'wave' && o.state === 'come') for (let n = dt * 150; n > rnd(); n--) s.one(rnd(-4.4, 4.4), a.way.y(o.z) + rnd(0.95, 1.2), o.z, rnd(-1, 1), rnd(0.8, 3.4), rnd(1, 5), rnd(0.3, 0.6), rnd() < 0.3 ? HUE.gold : FOAM, rnd(0.03, 0.065), 0.045, 0, 10); else if (o.what === 'log' && o.state === 'warn' && o.k > 0.18) { // crumbs and water run off it while it is lifted
+      for (let n = dt * 70; n > rnd(); n--) s.one(o.side * rnd(5, 9), a.way.y(o.z) + rnd(1.6, 3), o.z + 0.9, rnd(-0.6, 0.6), rnd(-0.5, 1), rnd(0, 1), rnd(0.5, 0.9), rnd() < 0.5 ? STONE : FOAM, rnd(0.05, 0.12), 0.03, rnd() < 0.5 ? 2 : 0, 11);
+    } else if (o.what === 'log' && o.state === 'come' && o.k > 0.46 + LAND * 0.96) {
+      const y = a.way.y(o.z), at = (q: number) => o.x + o.side * q, d = -o.side; // q: from its edge at the free side (-3.1) to the bank (2.4)
+      if (this.landed !== o.id) { this.landed = o.id; a.shake(0.55); for (const q of [-2.6, -0.4, 1.8]) this.spray(a, at(q), y, o.z + 1.2, 1.7, 1.35, q < -2 ? d * 2.4 : 0, 1.2); s.flakes(P.set(at(-2), y + 1, o.z + 1), 12, 3.5, STONE, 0.12, 0.9, 11); }
+      for (let n = dt * 130; n > rnd(); n--) { const q = -3.1 + 5.5 * rnd() ** 1.7, edge = q < -2 ? 1 : 0; s.one(at(q), y + rnd(0.1, 0.5), o.z + 1.3, rnd(-0.8, 0.8) + d * edge * rnd(1, 4), rnd(1.4, 4.2), rnd(1, 4), rnd(0.35, 0.65), FOAM, rnd(0.03, 0.075), 0.045, 0, 12); if (rnd() < 0.07) s.one(at(q), y + 0.25, o.z + 1.3, d * edge * 1.5, rnd(0.8, 1.7), 2, 0.5, SPRAY, rnd(0.3, 0.5), 0, 1, 1); }
+    }
   }
 }

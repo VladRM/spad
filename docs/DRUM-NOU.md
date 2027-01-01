@@ -121,4 +121,5 @@ Vlad: „grafica, în special despre obstacole”. Regulile, momentele și mări
 - **Bolovanul**: părea o minge cu fețe egale, aproape neagră de aproape. Fețe mari și mici neregulate, muchii tocite mai deschise, mușchi în câteva pete mari. Tot fără crăpături.
 - **Bușteanul de jos**: coaja și fierul puțin mai deschise, ca să se desprindă de caldarâm de departe.
 - **Bușteanul pe frânghii**: neschimbat, era bun.
+- **Lemnele, refăcute** (Vlad: „lemnele care apar pe drum”; uneltele în `blender/lemn.py`). Bușteanul de jos: plăci groase de scoarță, locuri jupuite, cioturi, mușchi, două cercuri de fier bătut. Cel atârnat: pe jumătate cojit, crăpături, urme de topor, capete rupte în așchii, frânghii cu nod gros și fire desfăcute. Planșa: `docs/demo/lupte/foc-si-lemne-inainte-dupa.jpg`.
 Planșa și varianta dinainte: `arhiva/obstacole-4-5-inainte-2026-12-31/`. Testul de claritate cu privitori nu a fost refăcut.

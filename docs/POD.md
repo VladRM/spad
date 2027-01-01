@@ -100,3 +100,13 @@ Regulile, momentele și mărimile au rămas; s-au schimbat modelele (`blender/po
 - **`girder`** (a doua trecere): braț de bronz deschis, nu bleumarin; planete portocalie, roșie și violet; o dungă caldă, mereu luminoasă, pe marginea de jos, pe ambele fețe (înainte linia era doar pe una și, la jumătate din apariții, stătea cu spatele la jucător).
 - **`trolley`** (a doua trecere): interiorul parabolei e luminos (materialul `glow`), cu buză groasă și picior greu; se apleacă mai mult (`LEAN`) și stă cu fața mai spre erou; jerba de scântei e mai mare. **`blaze`**: neschimbat.
 Planșa și varianta dinainte: `arhiva/obstacole-4-5-inainte-2026-12-31/`.
+- **Focul, refăcut** (Vlad: „focul nu are nivelul vizual dorit”; părea făcut din cioburi). `art/fire-look.ts` pictează o dată, la pornire, o mică textură cu limbi de foc curbate; foile din `art/things-fire.ts` o lasă să curgă în sus, fiecare cu viteza ei, limbile se subțiază și se rup. În față jos și crem, în spate înalt și roșu-închis; în jur strălucire, deasupra fum subțire. Pavajul rămâne ars, cu crăpături care se răcesc (`Burn`). Aceeași înfățișare au perdeaua lui `puff` și făclia din nivelul 3. Locul, viteza și momentele sunt neschimbate.
+- Planșa înainte/după, cu lemnele din nivelurile 3 și 4: `docs/demo/lupte/foc-si-lemne-inainte-dupa.jpg`.
+
+## Camera din mini-arene (2026-12-31)
+
+Vlad: în lupte camera stă drept în spatele eroului, nu într-o parte. Înainte era rotită cu 40-60° în timpul semnelor și până la 85° la lovituri; acum ca la nivelul 4 (`docs/DRUM-NOU.md`).
+- Drept în spate, ridicată la 3,7-3,9, ca străjerul, arma și semnele lui să se vadă peste capul eroului. Abatere 0° cât așteaptă și cât se pregătește străjerul.
+- Pasul lateral: camera îl ajunge din urmă în circa jumătate de secundă (vârf ~29°, apoi ~5°); la fel, mai puțin, când se întoarce spre străjer. Atacul special: cel mult ~15°. Bucuria: privirea cel mult 15°, fără tur în jurul lui.
+- `WALL` în `view/camera.ts`: camera poate trece puțin peste parapet, altfel la pasul lateral i se tăiau picioarele.
+- Măsoară `src/pod/view/camera.test.ts` (tabelul: `SHOW=1 npx vitest run src/pod/view/camera.test.ts --silent=false --disable-console-intercept`). Lupta finală (`src/zori`) era deja dreaptă: sub 5°, neschimbată.

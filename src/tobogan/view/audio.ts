@@ -41,7 +41,7 @@ export class SlideAudio extends Synth<SlideView, 'cascade', Hum> {
     const h = v.hero, S = { m: 40, tone: 0, cut: 600, air: 700, wind: 0, pan: 0 }, fast = clamp(v.speed / 17);
     // the water under him: brighter when fast, thin while he is in the air
     const air = h.act === 'jump' || h.act === 'fly'; S.air = 420 + 900 * fast + 160 * Math.sin(t * 0.7) + (h.act === 'duck' ? 500 : 0) + (air ? 900 : 0); S.wind = (play ? 0.07 + 0.11 * fast : 0.06) * (air ? 0.45 : 1); (this.held.water ??= this.hold(['sine'], [1], null, 0, 0.45, this.duck)).set(S, t, 0.08);
-    // what is coming: a swelling rush for wave and trunk, a hiss of steel for the claw
+    // what is coming: a swelling rush for wave and tower, a hiss of steel for the claw
     const o = play ? v.things.find((q) => q.what !== 'pearl' && (q.state === 'warn' || q.state === 'come')) : undefined, near = o ? clamp(1 - o.left / 1.6) : 0;
     if (o && near > 0) { const claw = o.what === 'claw'; S.m = (claw ? 57 : o.what === 'log' ? 36 : 33) + 10 * near; S.tone = 0.09 * near; S.cut = 400 + 1500 * near; S.air = claw ? 1800 + 2400 * near : 300 + 900 * near; S.wind = (claw ? 0.14 : 0.26) * near; S.pan = o.what === 'wave' ? 0 : o.side * 0.6; (this.held.blow ??= this.hold(['sawtooth', 'triangle'], [1, 1.5], null, 0.2, 1.5)).set(S, t, 0.03); this.setBed(0.75); } else { this.drop('blow', 0.12); this.setBed(1); }
     // the pearl sings, and its note climbs to the moment for the shield

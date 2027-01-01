@@ -3,8 +3,8 @@
  *   run      behind him, low; wider with speed; leans with a step aside, sinks under wings and ladders, rises with a jump
  *   dragon   a little further back and higher up, so that his wings and the road both fit; closer and lower when he is tired and when he is struck. Never from the side
  *   fire     a short step back for the blaze on the shield and for the burning swing
- *   recruit  turns to the side so far that hero and recruit always stand beside each other: before a blow a little, when he is open or struck nearly from the side
- *   special  from below while the sword grows, wide from the side for the blow, then after the one who flies
+ *   recruit  straight behind the hero, higher than on the road, so that the recruit is seen over his head; higher still when he strikes (camera.test.ts measures it). As in src/drum-nou
+ *   special  still behind him, a little round and lower while the sword grows, then after the one who flies
  *   joy, gate from behind (low, the great light), much later the last look back over the lit road; the very beginning: from low behind him, under the great dragon who sweeps over
  */
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -19,6 +19,8 @@ const LOOK_BACK = 3.8;
 const P = new Vector3(), UP = new Vector3(), AT = new Vector3();
 /** Seconds from under a trunk up to the usual height. */
 const RISE = 0.28;
+/** How far from the middle of an arena the eye may go: over the parapet (it is high enough), not into the houses and cables behind. Nearer, a step aside would cut off his feet. */
+const WALL = 7.8;
 export class RoadCamera {
   readonly camera = new PerspectiveCamera(56, 16 / 9, 0.1, 260);
   private readonly now = new Float64Array(N); private readonly vel = new Float64Array(N); private readonly goal = new Float64Array(N);
@@ -69,19 +71,21 @@ export class RoadCamera {
       // Where he is or will be; who flies away is followed only with the eyes.
       if (foe && foe.act !== 'beaten') { if (foe.act === 'enter') { this.foeX = 0; this.foeZ = v.arenas[v.part] + SPOT[foe.kind]; } else { this.foeX = foe.x; this.foeZ = foe.z; } } else if (!foe) { this.foeX = 0; this.foeZ = v.arenas[v.part] + 1.5; }
       if (h.x > 0.55) this.side = 1; else if (h.x < -0.55) this.side = -1;                    // a step aside: the recruit stays on the inner side
-      const dx = this.foeX - h.x, dz = this.foeZ - h.z, d = Math.hypot(dx, dz), stout = foe?.armour ? 1.75 : 1.4, near = v.chance || h.act === 'slash' || foe?.act === 'open' || foe?.act === 'hurt' || foe?.act === 'beaten' || !!foe?.armour && foe.act === 'after';
-      const special = h.act === 'special' || this.struck < 1.3; if (!special && foe?.act !== 'beaten' && d > 0.8) this.axis = Math.atan2(dx, dz); const to = this.axis, long = clamp((d - 3.6) / 1.6), yaw = to + this.side * Math.asin(clamp(stout / (near || special ? 1.55 : Math.max(1.5, d * lerp(0.72, 0.52, long))), 0, near || special ? 0.86 : 0.66));
-      if (special) { /* on the great bridge the cables hang down at both edges: there from between them */ const tight = v.part === 2; this.set(to + this.side * (tight ? 0.72 : 1.12), (tight ? 5.5 : 6.1) - 0.9 * ease(this.struck - 0.4), 1.5, (h.act === 'special' && this.struck > 1.3 ? 0.95 : 1.05) + (tight ? 0.5 : 1.1) * ease((this.struck - 0.3) / 0.6) * (this.struck < 1.3 ? 1 : 0), 0, 0, 0, 50, 0.5); time = h.act === 'special' && this.struck > 1.3 ? 0.12 : 0.3; }
-      else if (h.act === 'raise') { this.set(to + this.side * 1.0, 5.3, 1.05, 1.7, 0, 0, 0, 54, 0.3); time = 0.22; }
-      else if (near) { const up = foe?.act === 'beaten' ? ease(foe.since / 0.5) : 0; this.set(yaw, 5.0 + 0.7 * up, 1.95, 1.05 + 0.7 * up, 0, 0, 0, 46, 0.5); time = 0.17; }
-      else { this.set(yaw, 4.0 + 0.25 * d + long * 0.55 - 0.4 * clamp((d - 5.3) / 3), 1.95, 1.02, 0, 0, 0, lerp(44, 37, long) + 9 * clamp((d - 5.3) / 3), 0.5 * Math.min(1, 4.6 / d) * (1 - 0.6 * clamp((d - 5.3) / 3))); time = foe?.act === 'enter' ? 0.34 : 0.2; if (foe?.act === 'enter') G[LOOK] += 0.9 * (1 - ease(foe.k * 1.35)); }
-      G[LOOK] += this.lift * 0.35; G[EYE] += this.lift * 0.12;
+      const dx = this.foeX - h.x, dz = this.foeZ - h.z, d = Math.hypot(dx, dz), near = v.chance || h.act === 'slash' || foe?.act === 'open' || foe?.act === 'hurt' || foe?.act === 'beaten' || !!foe?.armour && foe.act === 'after';
+      const special = h.act === 'special' || this.struck < 1.3; if (!special && foe?.act !== 'beaten' && d > 0.8) this.axis = Math.atan2(dx, dz);
+      // Behind him, and high enough to see the recruit over his head. It turns a little less than he does: a step aside is seen as one.
+      const yaw = this.axis * 0.85, far = clamp((d - 3.6) / 1.6);
+      if (special) { this.set(yaw + this.side * 0.26, 6 - 0.5 * ease(this.struck - 0.4), 3, 1.3 + 0.9 * ease((this.struck - 0.3) / 0.6) * (this.struck < 1.3 ? 1 : 0), 3.5, 0, 0, 50, 0); time = h.act === 'special' && this.struck > 1.3 ? 0.18 : 0.3; }
+      else if (h.act === 'raise') { this.set(yaw + this.side * 0.26, 5.2, 2.5, 1.75, 3.5, 0, 0, 50, 0); time = 0.3; }
+      else if (near) { const up = foe?.act === 'beaten' ? ease(foe.since / 0.5) : 0; this.set(yaw, 4.9 + 0.5 * up, 3.85 - 0.3 * up, 1 + 0.6 * up, 3, 0, 0, 43 + 3 * up, 0); time = h.act === 'dash' ? 0.15 : 0.2; }
+      else { this.set(yaw, 5.1 + 0.3 * far, 3.7, 1.15, 4.5, 0, 0, 43 - far, 0); time = foe?.act === 'enter' ? 0.34 : 0.2; if (foe?.act === 'enter') G[LOOK] += 0.5 * (1 - ease(foe.k * 1.35)); }
+      G[LOOK] += this.lift * 0.3; G[DIST] += this.lift * 0.4;
     } else if (grand) {
       // First he stands small before the great light, seen from behind, slowly nearer: the light of the gate grows out of this picture into the next road (road-light.ts).
       // Whoever plays the road alone stays longer: then round him, until the whole road lies behind him, full of light.
       const near = clamp(this.end / 3.8), k = ease((this.end - LOOK_BACK) / 2.2); this.set(lerp(0, Math.PI * 0.955, k), lerp(8.2 - 1.3 * near, 2.02, k), lerp(2.45, 2.2, k), lerp(2.55, 1.72, k), lerp(3, 3.4, k), 0, lerp(0, -0.75, k), lerp(56, 66, k), 0); time = this.end < 1 ? 0.5 : 0.14;   // 2.02: before the veil of light in the gate, not in it
-    } else if (naked) { this.set(this.axis + this.side * 1.12, 5.4, 1.5, 1.3, 0, 0, 0, 50, 0.5); time = 0.3; }
-    else if (this.joy > 0) { const k = ease(this.joy / 0.9); this.set(lerp(this.side * 0.7, this.side < 0 ? -2.25 : 2.75, k), 3.7, lerp(1.9, 1.15, k), 1.2, 0, 0, 0.35 * this.side, 47, 0); time = 0.26; this.back = 0.5; }
+    } else if (naked) { this.set(this.axis * 0.85 + this.side * 0.26, 5.6, 2.9, 1.4, 3.5, 0, 0, 50, 0); time = 0.3; }
+    else if (this.joy > 0) { const k = ease(this.joy / 0.9); this.set(this.side * 0.26 * (1 - 0.5 * k), 4.6, 2.5, 1.3, 3, 0, 0, 50, 0); time = 0.4; this.back = 0.5; }
     else if (v.at === 'gate') { const k = ease(this.gate / 1.4); this.set(0, lerp(4.4, 7.4, k), lerp(2.2, 3.7, k), lerp(1.3, 2.4, k), 8, -0.5 * (1 - k), -0.3 * (1 - k), lerp(58, 64, k), 0); time = 0.42; }
     else {
       const still = (1 - this.run) * (1 - h.stumble); this.set(0, 3.75 + 1.3 * still, 2.72 - 0.5 * still, /* high enough to see over his head what comes in his own lane */ 1.2 - 0.08 * still, 8, -0.75 + this.x * 0.3, -0.4 + this.x * 0.32, 52 + 10.5 * this.run, 0); this.back = Math.max(0, this.back - dt * 0.18); time = 0.24 + this.back * 0.4;
@@ -99,7 +103,7 @@ export class RoadCamera {
     // ── the first moment: low behind him, the look up to where the dragon comes over; then up to the usual place
     const high = 1 - ease((this.crane - 0.9) / 1.9), yaw = X[YAW], F0 = Math.sin(yaw), F1 = Math.cos(yaw), R0 = -F1, R1 = F0, dist = Math.max(1.9, X[DIST] - this.kick * 1.1 + this.out + high * 2.9 + 0.6 * this.bow[0]);
     const px = this.x + (this.foeX - this.x) * X[MID], pz = this.z + (this.foeZ - this.z) * X[MID], q = this.shake * this.shake * 0.1, t = this.t, ax = Math.sin(t * 61) * q, ay = Math.sin(t * 73 + 1) * q, step = Math.sin(t * 9.4) * 0.010 * this.run + Math.sin(t * 1.1) * 0.014, sway = Math.sin(t * 0.7) * 0.016;
-    P.set(px - F0 * dist + R0 * (X[SIDE] + ax + J[0] + sway), X[EYE] + this.lift * 0.9 * this.air + ay + step + J[1] - high * 1.15, pz - F1 * dist + R1 * (X[SIDE] + ax + J[0] + sway));
+    P.set(px - F0 * dist + R0 * (X[SIDE] + ax + J[0] + sway), X[EYE] + this.lift * (0.9 * this.air + 1.15 * (1 - this.air)) + ay + step + J[1] - high * 1.15, pz - F1 * dist + R1 * (X[SIDE] + ax + J[0] + sway));
     // ── a soft dip under a beam; what still comes near the lens fades in the material of the beam (whole at 3.2 units, gone at 1.6)
     // before it he sinks with the way that is left; when it is behind the lens he rises again in his own time, also when the trunk is forgotten
     let low = 0, free = false; if (v.at === 'run') for (const o of v.things) { const dz = o.z - P.z - 0.4; if (dz > -0.45 && o.kind === 'girder' && !(o.state === 'hit' && o.since > 0.12) && (!o.thrown || o.k > LANDS)) { low = Math.max(low, ease((5.6 - dz) / 4.2)); free = o.state === 'passed' && h.act !== 'duck'; } }
@@ -107,7 +111,7 @@ export class RoadCamera {
     this.sink(this.low, low, dt, RISE); this.sink(this.away, low, dt, RISE * 1.9); this.under = low > 0 ? damp(this.under, free ? 1.72 : 1.5, 12, dt) : this.under; if (this.low[0] < 0.01) this.under = 1.5; P.y = lerp(P.y, Math.min(P.y, this.under), this.low[0]);
     // his back would hide the next flyer: a step to the side, taken back later than the height. Squatting he is low in the picture: the look goes down a little and the camera back
     P.x -= R0 * 0.6 * this.away[0]; P.z -= R1 * 0.6 * this.away[0]; const squat = v.at === 'run' && h.act === 'duck' ? 1 : 0, B = this.bow; B[1] = this.fresh ? squat : damp(B[1], squat, 20, dt); B[0] = this.fresh ? squat : damp(B[0], B[1], 20, dt); const dip = 0.5 * B[0] + 0.05 * this.low[0];
-    this.wall = this.fresh ? (fight ? 1 : 0) : damp(this.wall, fight ? 1 : 0, 4, dt); if (this.wall > 0.002) { const cz = v.arenas[v.part], x = P.x, z = P.z - cz, r = Math.hypot(x, z), k = r > 6.5 ? this.wall * ease((15 - r) / 5) * ease((Math.abs(x) - 0.9) / 1.5) : 0; if (k > 0) { P.x = lerp(x, x * 6.5 / r, k); P.z = lerp(P.z, cz + z * 6.5 / r, k); } }
+    this.wall = this.fresh ? (fight ? 1 : 0) : damp(this.wall, fight ? 1 : 0, 4, dt); if (this.wall > 0.002) { const cz = v.arenas[v.part], x = P.x, z = P.z - cz, r = Math.hypot(x, z), k = r > WALL ? this.wall * ease((15 - r) / 5) * ease((Math.abs(x) - 0.9) / 1.5) : 0; if (k > 0) { P.x = lerp(x, x * WALL / r, k); P.z = lerp(P.z, cz + z * WALL / r, k); } }
     c.position.copy(P); AT.set(px + F0 * X[AHEAD] + R0 * (X[AIM] + J[0] * 0.5), X[LOOK] + this.lift * 0.62 * this.air + J[1] * 0.4 - dip + ay * 0.5 + high * 3.4, pz + F1 * X[AHEAD] + R1 * (X[AIM] + J[0] * 0.5));
     this.roll = damp(this.roll, (fight ? clamp(-this.drift * 0.0075, -0.05, 0.05) * 0.35 : clamp(-this.drift * 0.0052, -0.032, 0.032)) + Math.sin(t * 47) * q * 0.25, fight ? 14 : 9, dt); UP.set(R0 * Math.sin(this.roll), Math.cos(this.roll), R1 * Math.sin(this.roll)); c.up.copy(UP); c.lookAt(AT);
     const least = 2 * Math.atan(Math.tan(36 * RAD) / c.aspect) / RAD, fov = Math.max(X[FOV] - this.kick * 4.2, least); if (Math.abs(fov - c.fov) > 0.01) { c.fov = fov; c.updateProjectionMatrix(); }

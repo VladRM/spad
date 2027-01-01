@@ -13,15 +13,16 @@ export const LEAP = {
   /** So many seconds before the ring nothing else is asked: a crouch in them was meant for the ring. */
   clear: 2.8,
   /** Seconds before the ring (at full speed) from which duck means gather; from which a plain jump already is the leap; in which the world slows down. */
-  zone: 1.5, hop: 0.8, slow: 0.75,
+  zone: 1.5, hop: 0.8, slow: 0.45,
   /** The world at the ring: how fast it still runs; while he gathers. */
   still: 0.1, gather: 0.3,
   /** Least time of gathering, s: whoever stands up sooner starts when it is over. Time in which the light is complete. */
   least: 0.35, full: 0.9,
-  /** Drawn to the ring while he gathers, so many times his speed. */
-  draw: 1.7,
-  /** The flight: game seconds, height, how fast time runs at the start, at the top, in the fall. */
-  epic: { time: 1.55, high: 5.6, up: 1.6, top: 0.2, down: 1.8 },
+  /** Drawn to the ring while he gathers, so many times his speed; when he has stood up already: nobody is held back who was down in time. */
+  draw: 2, late: 3,
+  /** The flight: game seconds, height; how fast time runs as he shoots off, in the one slow breath over the edge, in the rush across the gap.
+   *  Real seconds after the launch: until `kick` he shoots up, from `hush` time nearly stands, until `go`; at `rush` it runs at full speed. `lean`: how much of the way lies in the middle of the flight (0 = evenly): he rises, darts across, comes down softly. */
+  epic: { time: 1.75, high: 5.6, up: 1.7, slow: 0.2, fast: 1.2, kick: 0.07, hush: 0.15, go: 0.4, rush: 0.52, lean: 0.75 },
   /** The poor one: feet end `hang` under the edge, `front` before the wall; seconds of hanging and climbing. */
   short: { time: 1.05, high: 2.1, up: 1.1, top: 0.6, down: 1.2, hang: 1.5, front: 0.4, hold: 0.6, climb: 0.75, on: 0.9 },
   /** After the touch: a stop, bent knees, then he runs on. s */
@@ -35,7 +36,7 @@ export const LEAP = {
 /** z of the near ring, of both edges, of the ring where he lands. */
 export interface LeapPlace { ring: number; edge: number; far: number; land: number }
 /** What hero, camera, effects and sound need of a leap; a road puts it in its view (`leap`, null = none near). `k`: share of the climb. */
-export interface LeapShow { readonly phase: LeapPhase; readonly kind: LeapKind; readonly at: LeapPlace; readonly z: number; readonly y: number; readonly u: number; readonly since: number; readonly light: number; readonly waited: number; readonly pace: number; readonly k: number }
+export interface LeapShow { readonly phase: LeapPhase; readonly kind: LeapKind; readonly at: LeapPlace; readonly z: number; readonly y: number; readonly u: number; readonly since: number; readonly light: number; readonly waited: number; readonly pace: number; readonly k: number; /** the rush across the gap, 0..1: wind, lines, lens */ readonly rush: number }
 export type LeapPhase = 'far' | 'near' | 'gather' | 'air' | 'hang' | 'climb' | 'down' | 'done';
 export type LeapKind = 'epic' | 'short';
 /** What the reader of the body made of it. ms by capture times. */
@@ -45,7 +46,7 @@ export interface LeapReport {
   /** a jump that was read after he had left, ms after the end of the crouch: what is thrown away */ jumpMs: number | null;
   /** misread: crouches that were over before the ring counted; crouches read again in the air; bent knees at the landing */ early: number; again: number; knees: number;
 }
-export type LeapEvent = { type: 'near' } | { type: 'gather' } | { type: 'full' } | { type: 'launch'; kind: LeapKind } | { type: 'top' } | { type: 'grab' } | { type: 'climb' } | { type: 'touch'; kind: LeapKind } | { type: 'report'; report: LeapReport };
+export type LeapEvent = { type: 'near' } | { type: 'gather' } | { type: 'full' } | { type: 'launch'; kind: LeapKind } | /** the slow breath is over: he darts off (only the epic one) */ { type: 'dart' } | { type: 'top' } | { type: 'grab' } | { type: 'climb' } | { type: 'touch'; kind: LeapKind } | { type: 'report'; report: LeapReport };
 
 const clamp = (x: number, a = 0, b = 1) => x < a ? a : x > b ? b : x, soft = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
@@ -55,11 +56,11 @@ export class Leap {
   /** How fast the world runs, 1 = as always. */
   pace = 1;
   /** Real seconds in this phase; share of the flight 0..1; light he has gathered 0..1; seconds he has waited at the ring. */
-  since = 0; u = 0; light = 0; waited = 0;
+  since = 0; u = 0; light = 0; waited = 0; rush = 0;
   private here = false;
   readonly report: LeapReport = { kind: 'epic', from: 'rise', squatMs: 0, waitMs: 0, jumpMs: null, early: 0, again: 0, knees: 0 };
   private readonly out: LeapEvent[] = []; private t = 0; private duck = false; private deaf = false; private from = 0; private y0 = 0; private z0 = 0;
-  private free: number | null = null; private jumps = false; private sawTop = false; private wasFull = false; private told = false;
+  private free: number | null = null; private jumps = false; private sawTop = false; private darted = false; private wasFull = false; private told = false;
   constructor(readonly at: LeapPlace, private readonly o: { speed: number; /** seconds until the sign comes; sooner the first time */ remind?: number }) {}
 
   /** Share of the climb. */
@@ -120,13 +121,16 @@ export class Leap {
         if (d < 0.5) this.waited += dt; break;
       }
       case 'gather': {
-        const d = at.ring - this.z, full = this.since >= L.full; this.z = Math.min(at.ring, this.z + Math.min(v * L.draw, 1.2 + d * 9) * dt); this.y *= Math.exp(-14 * dt); this.pace = mix(this.pace, L.gather, 1 - Math.exp(-10 * dt));
+        const d = at.ring - this.z, full = this.since >= L.full; this.z = Math.min(at.ring, this.z + Math.min(v * (this.free === null ? L.draw : L.late), 2.5 + d * 10) * dt); this.y *= Math.exp(-14 * dt); this.pace = mix(this.pace, L.gather, 1 - Math.exp(-10 * dt));
         this.light = clamp(this.since / L.full); if (full && !this.wasFull) { this.wasFull = true; this.out.push({ type: 'full' }); }
         if (this.free !== null && this.since >= L.least && d < 0.35) this.launch('epic'); break;
       }
       case 'air': {
-        const e = this.kind === 'epic', F = e ? L.epic : L.short, u = this.u; this.pace = u < 0.45 ? mix(F.up, F.top, soft((u - 0.1) / 0.26)) : mix(F.top, F.down, soft((u - 0.6) / 0.22));
-        this.u = Math.min(1, u + dt * this.pace / F.time); const w = this.u, end = e ? at.land : at.far - L.short.front, low = e ? 0 : -L.short.hang; this.z = mix(this.z0, end, w); this.y = 4 * F.high * w * (1 - w) + mix(this.y0, low, w * w);
+        const e = this.kind === 'epic', u = this.u, T = this.since, E = L.epic, S = L.short;
+        this.pace = e ? T < E.go ? mix(E.up, E.slow, soft((T - E.kick) / (E.hush - E.kick))) : mix(E.slow, E.fast, soft((T - E.go) / (E.rush - E.go))) : u < 0.45 ? mix(S.up, S.top, soft((u - 0.1) / 0.26)) : mix(S.top, S.down, soft((u - 0.6) / 0.22));
+        if (e && T >= E.go && !this.darted) { this.darted = true; this.out.push({ type: 'dart' }); }
+        const w = this.u = Math.min(1, u + dt * this.pace / (e ? E.time : S.time)), end = e ? at.land : at.far - S.front, low = e ? 0 : -S.hang; this.z = mix(this.z0, end, e ? mix(w, soft(w), E.lean) : w); this.y = 4 * (e ? E : S).high * w * (1 - w) + mix(this.y0, low, w * w);
+        this.rush = e ? soft((T - E.go) / 0.16) * (1 - soft((w - 0.74) / 0.24)) : 0;
         if (w >= 0.45 && !this.sawTop) { this.sawTop = true; this.out.push({ type: 'top' }); }
         if (w >= 1) { if (e) this.touch(); else { this.enter('hang'); this.out.push({ type: 'grab' }); } } break;
       }
@@ -138,11 +142,11 @@ export class Leap {
       case 'done': this.light *= Math.exp(-4 * dt); if (this.since >= L.deaf) this.tell(); break;
     }
   }
-  private touch() { this.y = 0; this.u = 1; this.enter('down'); this.out.push({ type: 'touch', kind: this.kind }); }
+  private touch() { this.y = 0; this.u = 1; this.rush = 0; this.enter('down'); this.out.push({ type: 'touch', kind: this.kind }); }
   drain(): LeapEvent[] { return this.out.splice(0); }
 }
 /** How often the gesture was taken for something else. */
 export const misread = (r: LeapReport) => r.early + r.again + r.knees;
-const OWN = new Set(['near', 'gather', 'full', 'launch', 'top', 'grab', 'climb', 'touch', 'report']);
+const OWN = new Set(['near', 'gather', 'full', 'launch', 'dart', 'top', 'grab', 'climb', 'touch', 'report']);
 /** Among the events of a road: one of the leap. */
 export const isLeap = (e: { type: string }): e is LeapEvent => OWN.has(e.type);

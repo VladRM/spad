@@ -1,6 +1,6 @@
 /**
  * What must be dodged on the way to the gate, all of it out of this world (docs/PUNTE.md): never with eyes, never with a lamp.
- *   log = the axle of a mill, across the whole road at the ground: jump.      beam = a torn sail of a windmill that hangs across it at the height of the head, open below: duck.
+ *   log = the axle of a mill, an eight-sided timber with two cog wheels, across the whole road at the ground: jump.      beam = a torn sail of a windmill that hangs across it at the height of the head, open below: duck.
  *   barrel = a lump of bridge masonry that rolls down one lane or two: step.   cart = a runaway cart full of flour sacks, one lane or two: step.
  *   const heavy = await makeHeavy(); scene.add(heavy.root); heavy.onEvent(e, view); heavy.update(view, t, dt, camera); heavy.reset();
  * One size from the first sight to the last. When and where they touch him is decided by the rules; how they are braked before him, thrown off and leave comes from src/drum-nou/art/cast/heavy.ts, which his stumbling knows. Shapes: blender/punte_lucruri.py, paint: things-mat.ts.
@@ -37,7 +37,7 @@ export async function makeHeavy() {
   const put = (m: Many, p: P3, q: Quaternion, k: number, haze: number) => { const i = place(m, p, q, k); m.color(i, WHITE, 1); m.light(i, haze); return i; };
   const over = (o: Thing) => o.state === 'passed' || o.state === 'hit';
 
-  // ───────────── the axle: rolls over the paving, its bronze bands ring on every joint
+  // ───────────── the axle: rolls over the paving, the cogs press between the stones
   const lows = memory(), R = 0.355, axle: Actor = { kinds: ['log'], reset() { lows.clear(); }, after(f) { lows.sweep(f); }, draw(o, f) {
     const m = lows.of(o, f), s = o.since, gone = over(o); if (gone && s > GONE) return;
     let z = press(o, m, f, 3, 0.6, o.left < 1.2 && f.v.hero.act !== 'jump' ? 1 - smooth(f.hero.y, 0.1, 0.35) : 0), x = o.x, yaw = hash(o.id, 3) * 0.035, spin = roll(m, z, R) + Math.sin(f.t * 2.2 + m.seed) * 0.16, hop = 0.012 * Math.abs(Math.sin(f.t * 7 + m.seed)), tilt = 0.006 * Math.sin(f.t * 9 + m.seed); if (!gone) m.vyaw = yaw; const moved = Math.abs(z - m.foot); m.foot = z;

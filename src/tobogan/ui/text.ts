@@ -13,7 +13,7 @@ const T = {
   intro: ['Crabul fuge pe toboganul de apă și strică totul în urma lui. Ferește-te de ce aruncă, iar când îți trimite perla, ridică scutul chiar atunci: perla se întoarce la el!', 'The crab races down the water slide and wrecks it behind him. Dodge what he throws, and when he sends his pearl, raise your shield just then: it flies back at him!'],
   loading: ['Apa se pornește…', 'The water is rising…'],
   'menu.keys': ['Joacă de la tastatură', 'Play with the keyboard'], 'menu.camera': ['Cu camera și sabia', 'With camera and sword'], 'menu.watch': ['Privește', 'Watch'], 'menu.colours': ['Culorile sabiei', 'Colours of the sword'], 'menu.only': ['Doar o parte:', 'Only one part:'],
-  'do.jump': ['Val: sari', 'Wave: jump'], 'do.duck': ['Clește: jos', 'Claw: down'], 'do.side': ['Trunchi: pas', 'Trunk: step'], 'do.shield': ['Perlă: scutul', 'Pearl: shield'], 'do.strike': ['Amețit: sabia', 'Dizzy: sword'],
+  'do.jump': ['Val: sari', 'Wave: jump'], 'do.duck': ['Clește: jos', 'Claw: down'], 'do.side': ['Turn: pas', 'Tower: step'], 'do.shield': ['Perlă: scutul', 'Pearl: shield'], 'do.strike': ['Amețit: sabia', 'Dizzy: sword'],
   'body.jump': ['Sari pe loc', 'Jump up'], 'body.duck': ['Lasă-te în jos', 'Squat down'], 'body.side': ['Un pas lateral, apoi înapoi', 'One step aside, then back'], 'body.shield': ['Brațele în X', 'Arms in an X'], 'body.strike': ['Taie cu sabia', 'Swing the sword'],
   'key.space': ['Spațiu', 'Space'],
   'story.go': ['Hai pe tobogan!', 'Down we go!'], 'story.watch': ['Privește', 'Watch'],

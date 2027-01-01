@@ -271,17 +271,27 @@ def wheel():
     return out
 
 
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lemn.py")).read(), "lemn.py", "exec"))
+
+
 def low_log():
-    r = .275; out = trunk(r, 3.3, [(-1.5, 5.3, .15, .07), (1.55, 4.6, .15, .05), (.1, 2.0, .15, .05), (-.4, .2, .13, .05)], 0, 1)
-    for x in (-2.25, -.85, .85, 2.25):
-        out.append(turned([(x - .078, r * .9), (x - .078, r + .030), (x - .064, r + .046), (x + .064, r + .046), (x + .078, r + .030), (x + .078, r * .9)], 28, IRON, None, .5, 30))
-        for i in range(5): a = i / 5 * math.tau + x; out.append(dome((x, math.cos(a) * (r + .044), math.sin(a) * (r + .044)), (0, math.cos(a), math.sin(a)), .032))
+    """bark in thick plates, two places where it is torn off, branches broken short, two wide hammered hoops towards its ends"""
+    r = .275; torn = [(-1.05, 1.0, .55, .7), (1.35, 3.9, .60, .8), (.45, 5.6, .5, .6), (-2.5, 3.2, .45, .7)]
+    out = bole(r, 3.3, 0, 1, eyes=[(-.42, .2, .125), (.55, 2.7, .12), (-1.75, 4.6, .13), (2.62, 5.2, .11)], stubs=[(1.05, .55, .085, .17, .45), (-1.30, 2.4, .08, .13, -.5), (.20, 4.2, .09, .14, .5), (-2.75, 5.6, .07, .11, -.3)],
+               bare=lambda x, a, d: any(math.hypot((x - q) / w, wrap(a - b) / k) < 1 for q, b, w, k in torn), cracks=[(-1.6, -.5, 1.0, .030), (.9, 1.9, 3.9, .034), (-.1, .7, 5.5, .026)])
+    for x in (-2.08, 2.08): out += hoop(x, .115, r, seed=x)
     return out
 
 
 def hanging():
-    r = .33; out = trunk(r, 3.47, [(-.75, .15, .15, .10), (1.15, 4.75, .17, .03), (-1.25, 4.45, .14, .03)], r, 4, True)
-    for e in (-1, 1): out += hitch(e, 2.35, r, .115, (e * 5.6, 11, 0))
+    """half peeled: warm wood with long splits and the marks of an axe, bark left on its back and at its ends, both ends broken off in splinters"""
+    r = .33; out = bole(r, 3.47, r, 4, eyes=[(-.75, 4.6, .125), (1.15, 4.9, .11), (.35, 1.5, .12)], stubs=[(-1.45, .35, .085, .13, -.5), (.95, 5.95, .075, .10, .5)],
+                        bare=lambda x, a, d: abs(x) < 2.75 and not (abs(wrap(a - .15)) < .85 + .35 * math.sin(x * 2.1 + 1) and -2.0 < x < .9) and d.random() < .97, cracks=[(-1.9, -.2, 4.35, .040), (.3, 1.9, 4.65, .034), (-.6, .6, 5.15, .026), (-.9, 1.2, 1.7, .03)], broken=True, crook=.014)
+    low = min(q.y for p in out for q in p.v)
+    for p in out: p.v = [q - V((0, low, 0)) for q in p.v]
+    for i, (x, a) in enumerate(((1.42, 4.95), (1.58, 4.9), (1.75, 5.0))):   # the marks of an axe: bright notches
+        q = beam(0, 0, 0, .055, .26, .05, CUT, axis=1, bev=.02, seed=.5); out.append(q.move(Matrix.Translation((x, r, 0)) @ Matrix.Rotation(a, 4, "X") @ Matrix.Translation((0, r * .885, 0)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Rotation(-.5, 4, "Z")))
+    for e in (-1, 1): out += lashing(e, 2.35, r, .092, (e * 5.6, 11, 0), seed=e + 2)
     return out
 
 

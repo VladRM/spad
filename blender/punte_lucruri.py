@@ -6,6 +6,7 @@ COLOR_0 = occlusion, wear of the edge, chance of the piece, kind / 10; the paint
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 exec(compile(open(os.path.join(HERE, "punte_unelte.py")).read(), "punte_unelte.py", "exec"))
+exec(compile(open(os.path.join(HERE, "lemn.py")).read(), "lemn.py", "exec"))
 OUT = os.path.join(HERE, "../public/models/joc/punte/lucruri.glb")
 MORTAR, SACK, BRONZE, CLOTH = 6, 7, 8, 9   # 0..5 as in cast_obiecte: STONE BARK CUT TIMBER IRON ROPE
 tau = math.tau
@@ -20,18 +21,24 @@ def of(p, kind, rnd=None):
 def stud(at, out, r, kind=BRONZE): return of(dome(at, out, r), kind)
 
 
-# ───────────────────────── the axle of a mill: bark, wide bronze bands, square irons, a pin at each end
+# ───────────────────────── the axle of a mill: an eight-sided timber, two cog wheels still on it, wide hoops at its ends, a pin each
+def cog(x, r, w, high, teeth, turn=0):
+    """a rim of bronze with fat worn teeth of wood wedged into it"""
+    out = hoop(x, w, r, BRONZE, rivets=teeth, big=.040, thick=.060, seed=turn, lock=False); d = random.Random(teeth + x)
+    for i in range(teeth): a = (i + .5) / teeth * tau + x + turn; h = high * d.uniform(.88, 1.0); out.append(beam(0, 0, 0, w * 1.45, h + .10, .125, axis=1, rz=d.uniform(-.05, .05), bev=.030, seed=.75 + .2 * d.random()).move(Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(a, 4, "X") @ Matrix.Translation((0, r + h / 2, 0))))
+    return out
+
+
 def axle():
-    r = .30; out = trunk(r, 3.12, [(-1.75, 5.3, .15, .05), (.35, 2.2, .16, .05), (1.8, 4.3, .13, .04)], 0, 3)
-    for x, w in ((-2.62, .15), (-.95, .10), (.95, .10), (2.62, .15)):
-        out.append(turned([(x - w, r * .9), (x - w, r + .030), (x - w + .022, r + .055), (x + w - .022, r + .055), (x + w, r + .030), (x + w, r * .9)], 28, BRONZE, None, .5, 24))
-        for i in range(7): a = i / 7 * tau + x; out.append(stud((x, math.cos(a) * (r + .05), math.sin(a) * (r + .05)), (0, math.cos(a), math.sin(a)), .042))
+    r = .285; out = hewn(r, 3.10, 8, 0, 3, cracks=[(-1.1, .5, .25, .034), (-2.3, -1.6, 2.1, .03), (.1, 1.2, 1.9, .03), (1.7, 2.45, 4.0, .034), (-.7, .9, 3.6, .034), (-1.0, .2, 5.3, .03)])
+    for x in (-1.42, 1.42): out += cog(x, r, .125, .165, 9, x)
+    for x, w in ((-2.72, .15), (2.72, .15)): out += hoop(x, w, r, BRONZE, rivets=7, big=.046, thick=.062, seed=x)
     for e in (-1, 1):   # the pin it turned on, in an iron collar with a cross
-        out.append(turned([(e * 3.08, .13), (e * 3.17, .13), (e * 3.19, .11), (e * 3.19, .075), (e * 3.36, .065), (e * 3.38, .045), (e * 3.38, .0005)], 16, IRON, None, .6, 30))
-        for q in range(2): out.append(beam(e * 3.13, 0, 0, .05, .46, .075, IRON, axis=1, bev=.012, seed=.4).move(Matrix.Rotation(q * math.pi / 2 + .3, 4, "X")))
-    for a0, x in ((.6, 0.0), (3.6, -1.8), (5.0, 1.75)):   # iron staples driven into it
-        m = Matrix.Rotation(a0, 4, "X"); out.append(beam(x, r + .035, 0, .42, .05, .07, IRON, bev=.014, seed=.7).move(m))
-        for e in (-1, 1): out.append(beam(x + e * .19, r - .01, 0, .055, .11, .075, IRON, bev=.012, seed=.7).move(m))
+        out.append(turned([(e * 3.06, .15), (e * 3.17, .15), (e * 3.19, .125), (e * 3.19, .075), (e * 3.30, .068), (e * 3.30, .115), (e * 3.37, .115), (e * 3.38, .09), (e * 3.38, .0005)], 16, IRON, None, .6, 30))
+        for q in range(2): out.append(beam(e * 3.12, 0, 0, .05, .46, .085, IRON, axis=1, bev=.012, seed=.4).move(Matrix.Rotation(q * math.pi / 2 + .3, 4, "X")))
+    for a0, x in ((.39, -.35), (3.53, .55), (5.1, -2.1), (1.96, 2.15)):   # iron staples that hold its splits together
+        m = Matrix.Rotation(a0, 4, "X"); out.append(beam(x, r + .012, 0, .09, .05, .24, IRON, bev=.016, seed=.7).move(m))
+        for e in (-1, 1): out.append(stud(m @ V((x, r + .035, e * .085)), m.to_3x3() @ V((0, 1, 0)), .032, IRON))
     return out
 
 
@@ -95,9 +102,9 @@ def clamp_on(x, y, w, h, dp):
 
 def sail():
     out = []; H = .84; y = .16
-    out.append(beam(-.05, y, 0, 6.7, .30, .27, bev=.035, seed=.62, long=.5)); out.append(beam(.12, H, .0, 6.2, .13, .12, bev=.022, seed=.31, long=.5))
+    out += [p.move(Matrix.Translation((-.05, y, 0))) for p in hewn(.172, 3.35, 6, 0, 5, cracks=[(-1.6, -.1, 4.5, .026), (.8, 2.1, 4.9, .026), (-2.9, -2.1, 4.7, .022)], rows=72, crook=.012, flat=.94)]; out.append(beam(.12, H, .0, 6.2, .14, .13, bev=.028, seed=.31, long=.5))
     slats = (-2.95, -1.8, -.62, .58, 1.78, 2.95)
-    for i, x in enumerate(slats): out.append(beam(x, (H + y) / 2 + .03, -.015, .115, H - y + .24, .10, axis=1, rz=(-.05, .02, -.02, .03, -.015, .06)[i], bev=.02, seed=i * .17 + .1))
+    for i, x in enumerate(slats): out.append(beam(x, (H + y) / 2 + .03, -.015, .125, H - y + .27, .11, axis=1, rz=(-.05, .02, -.02, .03, -.015, .06)[i], bev=.02, seed=i * .17 + .1))
     tears = (.10, .42, .16, .40, .05)
     for i, t in enumerate(tears): out.append(cloth(slats[i] + .02, slats[i + 1] - .02, y + .14, H - .02, i * 2 + 3, t))
     for x in (-2.95, -.62, 1.78): out += clamp_on(x, y, .25, .37, .33)
@@ -105,7 +112,7 @@ def sail():
     d = random.Random(4)   # the end that broke off the hub: long pale splinters
     for i in range(9): h = d.uniform(-.10, .10); q = d.uniform(-.09, .09); L = d.uniform(.18, .46); out.append(of(beam(3.27 + L / 2, y + h, q, L, .055, .055, rz=d.uniform(-.12, .12), ry=d.uniform(-.12, .12), bev=.02, seed=d.random()), CUT))
     for e in (-1, 1):
-        r = .19; out += [q.move(Matrix.Translation((0, -.03, 0))) for q in hitch(e, 2.35, r, .095, (e * 5.6, 11, 0))]
+        out += lashing(e, 2.35, .185, .078, (e * 5.6, 11, 0), y=y + .005, seed=e + 5)
     return out
 
 

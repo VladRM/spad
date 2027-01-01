@@ -6,14 +6,25 @@ Probă jucabilă pentru mecanica nouă de la nivelul 3 în sus (vezi `DESIGN-LUP
 
 Eroul aleargă. Înaintea unui gol lat și plat se vede de departe locul aterizării. Un cerc de lumină stă la margine, altul dincolo.
 
-1. **La cerc** timpul încetinește până faci gestul. Eroul nu cade singur niciodată. După câteva secunde apare un semn mic: „Jos!”.
-2. **Te ghemuiești**: aici „jos” înseamnă încărcare, nu alunecare. Dacă erai deja ghemuit când ai ajuns la cerc, se încarcă la fel.
-3. **Te ridici**: eroul țâșnește în clipa în care se termină ghemuitul. Săritura citită după aceea nu mai contează, deci o săritură mică sau pierdută de cameră nu strică nimic.
+1. **La cerc** (ultimele 0,45 s de alergare) timpul încetinește până faci gestul. Eroul nu cade singur niciodată. După câteva secunde apare un semn mic: „Jos!”.
+2. **Te ghemuiești**: aici „jos” înseamnă încărcare, nu alunecare. Dacă erai deja ghemuit când ai ajuns la cerc, se încarcă la fel și e tras repede la cerc, fără așteptare.
+3. **Te ridici**: eroul țâșnește în clipa în care se termină ghemuitul. Zborul are trei timpi, vezi mai jos. Săritura citită după aceea nu mai contează, deci o săritură mică sau pierdută de cameră nu strică nimic.
 4. Un ghemuit mai scurt de 0,35 s pornește și el, după ce se umple încărcarea minimă.
 5. **Săritură directă**, fără ghemuit: ajunge la limită, se agață de margine și urcă. Nu pierde inimă.
 6. În zbor și o secundă după aterizare, genunchii îndoiți nu pornesc o alunecare.
 
 Cu 3 s înainte de cerc și 2 s după aterizare nu se cere nimic altceva; între două cereri sunt cel puțin 1,5 s.
+
+### Zborul, în secunde reale
+
+| De la desprindere | Ce se întâmplă |
+| --- | --- |
+| 0-0,1 s | țâșnește în sus |
+| 0,1-0,45 s | **o singură respirație lentă**, deasupra marginii |
+| 0,4-1,35 s | **goana peste gol** (`dart`): 17-20 de unități pe secundă, de 2-3 ori cât alergarea |
+| 1,35-1,7 s | cade lin din viteză, chiar în cerc |
+
+Tot zborul: 1,7 s (înainte de 31 decembrie 2026: 3,4 s, din care 2,7 lente). Numerele sunt în `LEAP.epic`; `lean` spune cât din drum se face la mijlocul zborului. Săritura directă, fără ghemuit, și-a păstrat timpii.
 
 ## Cum o încerci
 
@@ -44,7 +55,7 @@ events.push(...leap.drain());           // LeapEvent; isLeap(e) le recunoaște �
 view.leap = leap;                       // tipul LeapShow; null când niciun gol nu e aproape
 ```
 
-`leap.ask` spune ce cuvânt ajută acum (`'duck'`, `'up'` sau `null`). Eroul stă pe mijloc (`x = 0`) cât `holds` e adevărat. Durata toată, de la țâșnire până e iar liber: 4,0 s; toate numerele sunt în `LEAP`.
+`leap.ask` spune ce cuvânt ajută acum (`'duck'`, `'up'` sau `null`). Eroul stă pe mijloc (`x = 0`) cât `holds` e adevărat. `leap.rush` (0..1) spune cât de tare gonește peste gol: vântul, dârele, obiectivul și sunetul îl urmează. Durata toată, de la țâșnire până e iar liber: 2,3 s; toate numerele sunt în `LEAP`.
 
 **2. Pozele: `src/drum-nou/art/hero.ts`** (le are și eroul din `src/pod`). Se pun singure când `RoadView.leap` există; altceva nu trebuie chemat. Pozele sunt în `hero-pose.ts`:
 
@@ -57,7 +68,7 @@ view.leap = leap;                       // tipul LeapShow; null când niciun gol
 | `KNEEL` | aterizarea într-un genunchi, cu pumnul în piatră |
 | `DANGLE`, `HAUL`, `OVER` | atârnat de margine (mâinile stau chiar pe ea, la `at.far`), tras în sus, genunchiul peste ea |
 
-**3. Camera: `src/salt/show/eye.ts`.** Se așază peste camera drumului, intră și iese lin; fără salt nu schimbă nimic.
+**3. Camera: `src/salt/show/eye.ts`.** Se așază peste camera drumului, intră și iese lin; fără salt nu schimbă nimic. În goană obiectivul se deschide, eroul scapă puțin înainte, apoi camera îl ajunge; mereu drept în spate.
 
 ```ts
 const eye = new LeapEye();
@@ -66,7 +77,7 @@ eye.update(view.leap ?? null, hero.z, dt);       // după ce drumul și-a așeza
 eye.mix(camera);
 ```
 
-**4. Efectele: `src/salt/show/fx.ts`** (lumina adunată, bubuitura, dârele, vântul, aterizarea) și **`show/ring.ts`** (cele două cercuri).
+**4. Efectele: `src/salt/show/fx.ts`** (lumina adunată, bubuitura, inelul de aer la `dart`, dârele de la picioare și sabie, liniile de aer care stau în lume și trec pe lângă el, vântul, aterizarea) și **`show/ring.ts`** (cele două cercuri).
 
 ```ts
 const fx = new LeapFx(); scene.add(fx.root); fx.follow(hero.root);

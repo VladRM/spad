@@ -32,12 +32,12 @@ Se văd dintr-o privire după siluetă; mărimea e aceeași de departe și de ap
 
 | Obiect | Ce e aici | Unde | Mișcarea |
 |---|---|---|---|
-| `log` | osia unei mori: scoarță, brățări de bronz cu nituri, scoabe și fusuri de fier | jos, pe tot drumul | sari |
+| `log` | osia unei mori: bârnă cioplită în opt muchii, crăpată, două roți dințate, cercuri de bronz cu nituri, fusuri de fier | jos, pe tot drumul | sari |
 | `beam` | o aripă ruptă de moară, cu pânză roșie și crem, sfâșiată, pe două frânghii | la înălțimea capului, liber dedesubt | jos |
 | `barrel` | un bolovan rupt din pod: pietre închise, mortar deschis, mușchi, praf în urmă | pe o bandă sau două | pas |
 | `cart` | căruță cu saci de făină, care pufnesc la hopuri și când trec sau lovesc | pe o bandă sau două | pas |
 
-Formele: `blender/punte_lucruri.py` (uneltele în `blender/punte_unelte.py`) → `public/models/joc/punte/lucruri.glb`. O singură formă: `/opt/homebrew/bin/blender -b -P blender/punte_lucruri.py -- sail`.
+Formele: `blender/punte_lucruri.py` (uneltele în `blender/punte_unelte.py`, lemnul și frânghiile în `blender/lemn.py`) → `public/models/joc/punte/lucruri.glb`. O singură formă: `/opt/homebrew/bin/blender -b -P blender/punte_lucruri.py -- sail`.
 
 Hoțul lovit cu făclia trece mereu pe zidul din dreapta, fiindcă semnul „Jos!” stă în stânga (`view/stage.ts`).
 

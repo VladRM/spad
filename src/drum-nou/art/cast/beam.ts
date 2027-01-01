@@ -1,5 +1,5 @@
 /**
- * The 'beam' (the name of the rules): one very thick tree trunk that hangs level across the whole street on two dark twisted ropes, at the height of his head: duck. Open sky above it, nothing at all below.
+ * The 'beam' (the name of the rules): one very thick tree trunk that hangs level across the whole street on two thick knotted ropes, half peeled, its ends broken off in splinters, at the height of his head: duck. Open sky above it, nothing at all below.
  * From the camera a bar at his head's height lies over the paving and looks low; so far away it hangs higher, against the end of the street, and sinks to its true height (1.27) 0.7 s before the touch.
  * Its soft shadow lies on the ground well apart from it. Thrown, it falls on its ropes from above. No face, no light (docs/DRUM-NOU.md).
  */
